@@ -1,0 +1,308 @@
+import { Link } from 'react-router-dom';
+import { ArrowRight, MessageSquare, Phone } from 'lucide-react';
+import { SafeImage } from '../components/SafeImage';
+import { SeoHead } from '../components/SeoHead';
+import { buildWhatsAppUrl, SITE_CONFIG } from '../config/siteConfig';
+import { IMAGES, PROCESS_STEPS, PROJECT_REFERENCES, SERVICES } from '../data/servicesData';
+
+export function HomePage() {
+  const featuredServices = SERVICES.slice(0, 5);
+  const featuredProjects = PROJECT_REFERENCES.slice(0, 3);
+
+  return (
+    <>
+      <SeoHead
+        title="Dynamite Carpentry PTY Ltd | Structural & Architectural Carpentry"
+        description="Dynamite Carpentry PTY Ltd delivers structural framing, hardwood decking, bespoke pergolas, exterior cladding, and interior joinery. Request a quote online."
+        path="/"
+      />
+
+      {/* Full-bleed Architectural Hero */}
+      <section className="relative bg-[#0D0D0D] text-white overflow-hidden">
+        <div className="relative min-h-[560px] lg:min-h-[680px] flex items-end">
+          <SafeImage
+            src={IMAGES.heroDeck}
+            alt="Newly built spotted gum hardwood deck wrapping a contemporary matte black steel and glass home"
+            loading="eager"
+            fetchPriority="high"
+            className="absolute inset-0 w-full h-full object-cover object-center"
+            fallbackLabel="Spotted Gum Architectural Deck"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-[#0D0D0D] via-[#0D0D0D]/70 to-[#0D0D0D]/30"
+          />
+
+          <div className="relative z-10 w-full mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-24 pb-16 lg:pb-24">
+            <div className="max-w-2xl">
+              <p className="text-xs sm:text-sm font-medium text-[#FB923C] tracking-wide mb-4">
+                Dynamite Carpentry PTY Ltd · Structural &amp; Finish Carpentry
+              </p>
+              <h1 className="font-display text-[clamp(2.25rem,4.5vw,3.75rem)] font-bold leading-[1.06] tracking-[-0.03em] text-white mb-6">
+                Precision timber work built straight, square, and to last.
+              </h1>
+              <p className="text-base sm:text-lg text-neutral-200 leading-relaxed max-w-xl mb-8">
+                From structural wall framing and engineered roof beams to hardwood decking,
+                custom pergolas, exterior cladding, and fine interior fix-out.
+              </p>
+              <div className="flex flex-wrap items-center gap-4">
+                <Link
+                  to="/quote"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-[#C2410C] text-white text-sm font-semibold hover:bg-[#9A3412] transition-colors whitespace-nowrap min-h-[44px]"
+                >
+                  <span>Request a Quote</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                </Link>
+                <Link
+                  to="/projects"
+                  className="inline-flex items-center justify-center px-5 py-3.5 border border-white/30 text-white text-sm font-medium hover:border-white hover:bg-white/10 transition-colors whitespace-nowrap min-h-[44px]"
+                >
+                  View Reference Work
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Full-width 4-column discipline strip below hero */}
+        <div className="border-t border-white/10 bg-[#141414]">
+          <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/10">
+            {[
+              { title: 'Structural Framing', sub: 'Walls, trusses & LVL beams', href: '/services#framing' },
+              { title: 'Hardwood Decking', sub: 'Spotted gum, blackbutt & steps', href: '/services#decks' },
+              { title: 'Pergolas & Screens', sub: 'Alfresco frames & privacy battens', href: '/services#pergolas' },
+              { title: 'Interior Joinery', sub: 'Doors, skirtings & slat walls', href: '/services#joinery' },
+            ].map((item) => (
+              <Link
+                key={item.title}
+                to={item.href}
+                className="group py-5 px-0 sm:px-6 first:sm:pl-0 last:sm:pr-0 flex items-center justify-between gap-4 hover:bg-white/5 transition-colors"
+              >
+                <div>
+                  <p className="font-display text-sm font-semibold text-white group-hover:text-[#FB923C] transition-colors">
+                    {item.title}
+                  </p>
+                  <p className="text-xs text-neutral-400 mt-1">{item.sub}</p>
+                </div>
+                <ArrowRight
+                  className="w-4 h-4 text-neutral-500 group-hover:text-[#FB923C] group-hover:translate-x-0.5 transition-all shrink-0"
+                  aria-hidden="true"
+                />
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Core Capabilities — Asymmetric Bento Layout */}
+      <section className="py-20 lg:py-28 bg-white">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 lg:mb-16 pb-8 border-b border-[#E2E0D9]">
+            <div className="max-w-2xl">
+              <p className="text-xs font-medium text-[#C2410C] mb-3">Capabilities</p>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0D0D0D]">
+                Core carpentry services across structural and architectural stages
+              </h2>
+            </div>
+            <Link
+              to="/services"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#0D0D0D] hover:text-[#C2410C] transition-colors whitespace-nowrap shrink-0"
+            >
+              <span>All Services</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+            {featuredServices.map((service, index) => {
+              const isLead = index === 0;
+              return (
+                <article
+                  key={service.id}
+                  className={`group flex flex-col border border-[#E2E0D9] bg-[#F5F4F0] ${
+                    isLead ? 'md:col-span-2' : ''
+                  }`}
+                >
+                  <div className={`relative overflow-hidden bg-[#141414] ${isLead ? 'aspect-[16/9] md:aspect-[21/10]' : 'aspect-[4/3]'}`}>
+                    <SafeImage
+                      src={service.image}
+                      alt={service.imageAlt || service.title}
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                      fallbackLabel={service.title}
+                    />
+                  </div>
+                  <div className="p-6 flex flex-col flex-1 justify-between">
+                    <div>
+                      <p className="text-xs font-mono text-neutral-600 mb-2 tabular-nums">
+                        {service.number} / {service.title}
+                      </p>
+                      <h3 className="font-display text-xl font-bold text-[#0D0D0D] mb-2">
+                        {service.title}
+                      </h3>
+                      <p className="text-sm text-neutral-700 leading-relaxed max-w-xl">
+                        {service.summary}
+                      </p>
+                    </div>
+                    <div className="mt-6 pt-4 border-t border-[#E2E0D9] flex items-center justify-between gap-4">
+                      <Link
+                        to={`/services#${service.id}`}
+                        className="text-sm font-semibold text-[#0D0D0D] hover:text-[#C2410C] transition-colors whitespace-nowrap"
+                      >
+                        Scope &amp; Materials
+                      </Link>
+                      <Link
+                        to={`/quote?service=${encodeURIComponent(service.title)}`}
+                        className="text-sm font-medium text-[#C2410C] hover:text-[#9A3412] transition-colors whitespace-nowrap"
+                      >
+                        Quote this →
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Representative Work Preview */}
+      <section className="py-20 lg:py-24 bg-[#F5F4F0] border-y border-[#E2E0D9]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+            <div className="max-w-xl">
+              <p className="text-xs font-medium text-[#C2410C] mb-3">Selected Work</p>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0D0D0D]">
+                Reference builds &amp; specification standards
+              </h2>
+            </div>
+            <Link
+              to="/projects"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#0D0D0D] hover:text-[#C2410C] transition-colors whitespace-nowrap shrink-0"
+            >
+              <span>Browse All Scopes</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {featuredProjects.map((project) => (
+              <article key={project.id} className="flex flex-col bg-white border border-[#E2E0D9]">
+                <div className="aspect-[4/3] overflow-hidden bg-[#141414]">
+                  <SafeImage
+                    src={project.image}
+                    alt={project.imageAlt || project.title}
+                    className="w-full h-full object-cover"
+                    fallbackLabel={project.title}
+                  />
+                </div>
+                <div className="p-6 flex flex-col flex-1 justify-between">
+                  <div>
+                    <p className="text-xs text-neutral-600 mb-2">
+                      {project.category} · Reference Scope
+                    </p>
+                    <h3 className="font-display text-lg font-bold text-[#0D0D0D] mb-2 leading-snug">
+                      {project.title}
+                    </h3>
+                    <p className="text-sm text-neutral-700 leading-relaxed">
+                      {project.summary}
+                    </p>
+                  </div>
+                  <Link
+                    to={`/projects?category=${encodeURIComponent(project.category)}`}
+                    className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#C2410C] hover:text-[#9A3412] transition-colors"
+                  >
+                    <span>Inspect Scope</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Process Sequence */}
+      <section className="py-20 lg:py-28 bg-white">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl mb-14">
+            <p className="text-xs font-medium text-[#C2410C] mb-3">How We Work</p>
+            <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0D0D0D]">
+              Straightforward quoting, clear written scope, clean site handover
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10 border-t border-[#E2E0D9] pt-10">
+            {PROCESS_STEPS.map((step) => (
+              <div key={step.number} className="space-y-3">
+                <p className="font-mono text-sm font-medium text-[#C2410C] tabular-nums">
+                  {step.number}.
+                </p>
+                <h3 className="font-display text-lg font-bold text-[#0D0D0D]">
+                  {step.title}
+                </h3>
+                <p className="text-sm text-neutral-700 leading-relaxed">
+                  {step.description}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-12">
+            <Link
+              to="/process"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#0D0D0D] hover:text-[#C2410C] transition-colors"
+            >
+              <span>Read Full Build Process &amp; FAQ</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Direct Conversion Band */}
+      <section className="bg-[#0D0D0D] text-white py-20 lg:py-24">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-7">
+              <p className="text-xs font-medium text-[#FB923C] mb-3">Start Your Project</p>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white mb-4">
+                Have plans, rough measurements, or a carpentry brief ready?
+              </h2>
+              <p className="text-base text-neutral-300 leading-relaxed max-w-xl">
+                Submit your project details online to receive a reference number immediately, or
+                speak directly via phone or WhatsApp to check availability.
+              </p>
+            </div>
+            <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col gap-3">
+              <Link
+                to="/quote"
+                className="inline-flex items-center justify-center gap-2 px-6 py-4 bg-[#C2410C] text-white text-sm font-semibold hover:bg-[#9A3412] transition-colors min-h-[48px]"
+              >
+                <span>Request a Written Quote</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <a
+                  href={SITE_CONFIG.phoneHref}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 border border-white/25 text-white text-sm font-medium hover:border-white hover:bg-white/10 transition-colors min-h-[44px]"
+                >
+                  <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Call Directly</span>
+                </a>
+                <a
+                  href={buildWhatsAppUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 border border-white/25 text-white text-sm font-medium hover:border-white hover:bg-white/10 transition-colors min-h-[44px]"
+                >
+                  <MessageSquare className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>WhatsApp Chat</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}

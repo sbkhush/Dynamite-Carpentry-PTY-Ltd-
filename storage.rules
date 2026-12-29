@@ -1,0 +1,62 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email == 'hasanaamir815@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() &&
+        firestore.exists(/databases/ai-studio-2759d0cf-9c1f-465e-b11c-29db80786ded/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isActiveMember() {
+      return isAdmin() || (
+        isSignedIn() &&
+        firestore.exists(/databases/ai-studio-2759d0cf-9c1f-465e-b11c-29db80786ded/documents/users/$(request.auth.uid)) &&
+        firestore.get(/databases/ai-studio-2759d0cf-9c1f-465e-b11c-29db80786ded/documents/users/$(request.auth.uid)).data.accountStatus == 'active'
+      );
+    }
+
+    function isAllowedImageOrDoc() {
+      return request.resource.size > 0 &&
+        request.resource.size <= 10 * 1024 * 1024 &&
+        (
+          request.resource.contentType.matches('image/(jpeg|png|webp)') ||
+          request.resource.contentType == 'application/pdf'
+        );
+    }
+
+    // Project photos, drawings & completion docs
+    match /projects/{projectId}/{category}/{fileName} {
+      allow read: if isActiveMember() && category != 'receipts';
+      allow read: if isAdmin() && category == 'receipts';
+      allow write: if isActiveMember() &&
+        category in ['site', 'before', 'after', 'progress', 'completion', 'documents', 'drawings'] &&
+        isAllowedImageOrDoc();
+      allow write: if isAdmin() && category == 'receipts' && isAllowedImageOrDoc();
+      allow delete: if isAdmin();
+    }
+
+    // Team profile avatars
+    match /avatars/{userId}/{fileName} {
+      allow read: if isActiveMember();
+      allow write: if (isAdmin() || (isSignedIn() && request.auth.uid == userId)) &&
+        request.resource.size > 0 &&
+        request.resource.size <= 3 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|png|webp)');
+      allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+    }
+  }
+}

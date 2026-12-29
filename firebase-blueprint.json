@@ -1,0 +1,203 @@
+{
+  "entities": {
+    "QuoteRequest": {
+      "title": "QuoteRequest",
+      "description": "Public website enquiry that can progress through admin review and convert into a project.",
+      "type": "object",
+      "properties": {
+        "referenceCode": { "type": "string", "minLength": 6, "maxLength": 24, "pattern": "^[A-Z0-9-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 24, "pattern": "^[0-9+()\\s\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 150 },
+        "suburb": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "service": { "type": "string", "enum": ["Structural Framing", "Hardwood Decking", "Pergolas & Outdoor Living", "Interior Joinery & Fix-Out", "Exterior Cladding", "Renovations & Extensions", "General Carpentry"] },
+        "timeframe": { "type": "string", "enum": ["As soon as available", "Within 1 to 3 months", "3 to 6 months", "Planning / flexible"] },
+        "budgetRange": { "type": "string", "enum": ["Under $5,000", "$5,000 to $15,000", "$15,000 to $40,000", "$40,000+", "Unsure — advise on quote"] },
+        "contactMethod": { "type": "string", "enum": ["Phone", "WhatsApp", "Email"] },
+        "description": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["new", "contacted", "quoted", "closed", "Site Visit Required", "Quotation Pending", "Quotation Sent", "Approved", "Converted to Project", "Not Proceeding"] },
+        "adminNotes": { "type": "string", "maxLength": 1000 },
+        "convertedProjectId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referenceCode", "name", "phone", "email", "suburb", "service", "timeframe", "budgetRange", "contactMethod", "description", "status", "adminNotes", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated workspace member or subcontractor profile.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 5, "maxLength": 150 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "photoUrl": { "type": "string", "maxLength": 600 },
+        "role": { "type": "string", "enum": ["admin", "team_member", "subcontractor"] },
+        "employmentType": { "type": "string", "maxLength": 60 },
+        "tradeCategory": { "type": "string", "maxLength": 60 },
+        "skills": { "type": "array" },
+        "availability": { "type": "string", "enum": ["Available", "On Site", "Limited", "Unavailable"] },
+        "accountStatus": { "type": "string", "enum": ["pending_approval", "active", "suspended", "inactive"] }
+      },
+      "required": ["email", "fullName", "phone", "photoUrl", "role", "employmentType", "tradeCategory", "skills", "availability", "accountStatus"]
+    },
+    "TeamInvitation": {
+      "title": "TeamInvitation",
+      "description": "Admin-generated secure invitation for onboarding team members and subcontractors.",
+      "type": "object",
+      "properties": {
+        "token": { "type": "string", "minLength": 12, "maxLength": 128 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 150 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "role": { "type": "string", "enum": ["team_member", "subcontractor"] },
+        "employmentType": { "type": "string", "maxLength": 60 },
+        "tradeCategory": { "type": "string", "maxLength": 60 },
+        "skills": { "type": "array" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "revoked"] },
+        "invitedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["token", "email", "fullName", "phone", "role", "employmentType", "tradeCategory", "skills", "status", "invitedByUid"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Carpentry or renovation project managed in Dynamite Workspace.",
+      "type": "object",
+      "properties": {
+        "projectCode": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerPhone": { "type": "string", "maxLength": 30 },
+        "siteAddress": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "category": { "type": "string", "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 3000 },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "expectedCompletionDate": { "type": "string", "maxLength": 20 },
+        "priority": { "type": "string", "enum": ["Low", "Medium", "High", "Urgent"] },
+        "budget": { "type": "number" },
+        "status": { "type": "string", "enum": ["New", "Planning", "Assigned", "In Progress", "On Hold", "Under Review", "Completed", "Cancelled"] },
+        "assignedMemberIds": { "type": "array" },
+        "assignedSubcontractorIds": { "type": "array" },
+        "specialInstructions": { "type": "string", "maxLength": 2000 },
+        "archived": { "type": "boolean" },
+        "sourceEnquiryId": { "type": "string", "maxLength": 128 },
+        "createdByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["projectCode", "name", "customerName", "customerPhone", "siteAddress", "category", "description", "startDate", "expectedCompletionDate", "priority", "budget", "status", "assignedMemberIds", "assignedSubcontractorIds", "specialInstructions", "archived", "sourceEnquiryId", "createdByUid"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Assigned task inside a project.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "maxLength": 128 },
+        "projectName": { "type": "string", "maxLength": 160 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "assignedUserId": { "type": "string", "maxLength": 128 },
+        "assignedRole": { "type": "string", "enum": ["team_member", "subcontractor", "unassigned"] },
+        "status": { "type": "string", "enum": ["Pending", "Accepted", "In Progress", "Blocked", "Completed", "Approved"] },
+        "priority": { "type": "string", "enum": ["Low", "Medium", "High", "Urgent"] }
+      },
+      "required": ["projectId", "projectName", "title", "assignedUserId", "assignedRole", "status", "priority"]
+    },
+    "DailyReport": {
+      "title": "DailyReport",
+      "description": "Daily work log submitted by team members or subcontractors.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "maxLength": 128 },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "workDate": { "type": "string", "maxLength": 20 },
+        "workCompleted": { "type": "string", "minLength": 3, "maxLength": 2500 },
+        "status": { "type": "string", "enum": ["Submitted", "Reviewed", "Approved", "Requires Update"] }
+      },
+      "required": ["projectId", "authorId", "workDate", "workCompleted", "status"]
+    },
+    "Attendance": {
+      "title": "Attendance",
+      "description": "Opt-in job site check-in and check-out record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["checked_in", "checked_out"] }
+      },
+      "required": ["userId", "projectId", "status"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Admin-only financial expense record linked to a project.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "enum": ["Material Purchases", "Subcontractor Costs", "Equipment Costs", "Transport Costs", "Other Project Expenses"] },
+        "description": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "amount": { "type": "number" },
+        "expenseDate": { "type": "string", "maxLength": 20 }
+      },
+      "required": ["projectId", "category", "description", "amount", "expenseDate"]
+    },
+    "DocumentRecord": {
+      "title": "DocumentRecord",
+      "description": "Metadata pointing to a file stored in Firebase Storage.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "enum": ["site", "before", "after", "progress", "completion", "documents", "drawings", "receipts"] },
+        "fileName": { "type": "string", "maxLength": 200 },
+        "storagePath": { "type": "string", "maxLength": 500 },
+        "downloadUrl": { "type": "string", "maxLength": 1200 }
+      },
+      "required": ["projectId", "category", "fileName", "storagePath", "downloadUrl"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Recipient-scoped in-app notification.",
+      "type": "object",
+      "properties": {
+        "recipientUid": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 140 },
+        "type": { "type": "string", "enum": ["task", "report", "project", "issue", "team", "enquiry"] },
+        "read": { "type": "boolean" }
+      },
+      "required": ["recipientUid", "title", "type", "read"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Append-only operational audit record visible to admins.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "action": { "type": "string", "maxLength": 80 },
+        "summary": { "type": "string", "maxLength": 400 }
+      },
+      "required": ["actorUid", "action", "summary"]
+    },
+    "CompanySettings": {
+      "title": "CompanySettings",
+      "description": "Business contact and license settings editable by admins.",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "string", "maxLength": 140 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "email": { "type": "string", "maxLength": 150 }
+      },
+      "required": ["companyName"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Read-own admin authorization markers." },
+    "/companySettings/{docId}": { "schema": { "$ref": "#/entities/CompanySettings" }, "description": "Company profile document." },
+    "/quoteRequests/{requestId}": { "schema": { "$ref": "#/entities/QuoteRequest" }, "description": "Public website enquiries & conversion pipeline." },
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Workspace team members and subcontractors." },
+    "/teamInvitations/{inviteId}": { "schema": { "$ref": "#/entities/TeamInvitation" }, "description": "Secure team onboarding invitations." },
+    "/projects/{projectId}": { "schema": { "$ref": "#/entities/Project" }, "description": "Projects assigned to teams and subcontractors." },
+    "/tasks/{taskId}": { "schema": { "$ref": "#/entities/Task" }, "description": "Individual work tasks inside projects." },
+    "/dailyReports/{reportId}": { "schema": { "$ref": "#/entities/DailyReport" }, "description": "Daily site work logs." },
+    "/attendance/{recordId}": { "schema": { "$ref": "#/entities/Attendance" }, "description": "Optional job-site check-in/check-out records." },
+    "/expenses/{expenseId}": { "schema": { "$ref": "#/entities/Expense" }, "description": "Admin-only project expenses." },
+    "/documents/{docId}": { "schema": { "$ref": "#/entities/DocumentRecord" }, "description": "Project file and photo metadata." },
+    "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/Notification" }, "description": "In-app user notifications." },
+    "/activityLogs/{logId}": { "schema": { "$ref": "#/entities/ActivityLog" }, "description": "Append-only operational audit trail." }
+  }
+}

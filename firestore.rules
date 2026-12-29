@@ -1,0 +1,712 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Hardened Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'hasanaamir815@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function userDocExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveMember() {
+      return isAdmin() || (isVerifiedUser() && userDocExists() && userDoc().accountStatus == 'active');
+    }
+
+    function isValidShortStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringList(listVal, maxItems) {
+      return listVal is list && listVal.size() <= maxItems && (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    // ---- Quote Requests / Customer Enquiries Blueprint ----
+    function isValidEnquiryService(val) {
+      return val is string && val in [
+        'Structural Framing',
+        'Hardwood Decking',
+        'Pergolas & Outdoor Living',
+        'Interior Joinery & Fix-Out',
+        'Exterior Cladding',
+        'Renovations & Extensions',
+        'General Carpentry'
+      ];
+    }
+
+    function isValidEnquiryStatus(val) {
+      return val is string && val in [
+        'new',
+        'contacted',
+        'quoted',
+        'closed',
+        'Site Visit Required',
+        'Quotation Pending',
+        'Quotation Sent',
+        'Approved',
+        'Converted to Project',
+        'Not Proceeding'
+      ];
+    }
+
+    function isValidQuoteRequest(data) {
+      return data.keys().hasAll([
+        'referenceCode', 'name', 'phone', 'email', 'suburb',
+        'service', 'timeframe', 'budgetRange', 'contactMethod',
+        'description', 'status', 'adminNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'referenceCode', 'name', 'phone', 'email', 'suburb',
+        'service', 'timeframe', 'budgetRange', 'contactMethod',
+        'description', 'status', 'adminNotes', 'convertedProjectId', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidShortStr(data.referenceCode, 6, 24) &&
+      data.referenceCode.matches('^[A-Z0-9-]+$') &&
+      isValidShortStr(data.name, 2, 100) &&
+      isValidShortStr(data.phone, 7, 24) &&
+      data.phone.matches('^[0-9+()\\s\\-]+$') &&
+      isValidShortStr(data.email, 5, 150) &&
+      data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
+      isValidShortStr(data.suburb, 2, 100) &&
+      isValidEnquiryService(data['service']) &&
+      data.timeframe is string && data.timeframe in ['As soon as available', 'Within 1 to 3 months', '3 to 6 months', 'Planning / flexible'] &&
+      data.budgetRange is string && data.budgetRange in ['Under $5,000', '$5,000 to $15,000', '$15,000 to $40,000', '$40,000+', 'Unsure — advise on quote'] &&
+      data.contactMethod is string && data.contactMethod in ['Phone', 'WhatsApp', 'Email'] &&
+      isValidShortStr(data.description, 10, 2000) &&
+      isValidEnquiryStatus(data.status) &&
+      isValidShortStr(data.adminNotes, 0, 1000) &&
+      (!('convertedProjectId' in data) || isValidShortStr(data.convertedProjectId, 0, 128)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // ---- Users Blueprint ----
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'email', 'fullName', 'phone', 'photoUrl', 'role',
+        'employmentType', 'tradeCategory', 'skills', 'availability',
+        'accountStatus', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'email', 'fullName', 'phone', 'photoUrl', 'role',
+        'employmentType', 'tradeCategory', 'skills', 'availability',
+        'accountStatus', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidShortStr(data.email, 5, 150) &&
+      isValidShortStr(data.fullName, 2, 100) &&
+      isValidShortStr(data.phone, 0, 24) &&
+      isValidShortStr(data.photoUrl, 0, 600) &&
+      data.role is string && data.role in ['admin', 'team_member', 'subcontractor'] &&
+      isValidShortStr(data.employmentType, 2, 60) &&
+      isValidShortStr(data.tradeCategory, 2, 60) &&
+      isValidStringList(data.skills, 20) &&
+      data.availability is string && data.availability in ['Available', 'On Site', 'Limited', 'Unavailable'] &&
+      data.accountStatus is string && data.accountStatus in ['pending_approval', 'active', 'suspended', 'inactive'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // ---- Team Invitations Blueprint ----
+    function isValidInvitation(data) {
+      return data.keys().hasAll([
+        'token', 'email', 'fullName', 'phone', 'role',
+        'employmentType', 'tradeCategory', 'skills', 'status',
+        'invitedByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'token', 'email', 'fullName', 'phone', 'role',
+        'employmentType', 'tradeCategory', 'skills', 'status',
+        'invitedByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidShortStr(data.token, 12, 128) &&
+      isValidShortStr(data.email, 5, 150) &&
+      isValidShortStr(data.fullName, 2, 100) &&
+      isValidShortStr(data.phone, 0, 24) &&
+      data.role is string && data.role in ['team_member', 'subcontractor'] &&
+      isValidShortStr(data.employmentType, 2, 60) &&
+      isValidShortStr(data.tradeCategory, 2, 60) &&
+      isValidStringList(data.skills, 20) &&
+      data.status is string && data.status in ['pending', 'accepted', 'revoked'] &&
+      isValidShortStr(data.invitedByUid, 1, 128) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // ---- Projects Blueprint ----
+    function isValidProject(data) {
+      return data.keys().hasAll([
+        'projectCode', 'name', 'customerName', 'customerPhone', 'siteAddress',
+        'category', 'description', 'startDate', 'expectedCompletionDate',
+        'priority', 'budget', 'status', 'assignedMemberIds', 'assignedSubcontractorIds',
+        'specialInstructions', 'archived', 'sourceEnquiryId', 'createdByUid',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'projectCode', 'name', 'customerName', 'customerPhone', 'siteAddress',
+        'category', 'description', 'startDate', 'expectedCompletionDate',
+        'priority', 'budget', 'status', 'assignedMemberIds', 'assignedSubcontractorIds',
+        'specialInstructions', 'archived', 'sourceEnquiryId', 'createdByUid',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidShortStr(data.projectCode, 2, 40) &&
+      isValidShortStr(data.name, 2, 160) &&
+      isValidShortStr(data.customerName, 1, 120) &&
+      isValidShortStr(data.customerPhone, 0, 30) &&
+      isValidShortStr(data.siteAddress, 2, 240) &&
+      isValidShortStr(data.category, 2, 60) &&
+      isValidShortStr(data.description, 0, 3000) &&
+      isValidShortStr(data.startDate, 0, 20) &&
+      isValidShortStr(data.expectedCompletionDate, 0, 20) &&
+      data.priority is string && data.priority in ['Low', 'Medium', 'High', 'Urgent'] &&
+      data.budget is number && data.budget >= 0 && data.budget <= 50000000 &&
+      data.status is string && data.status in ['New', 'Planning', 'Assigned', 'In Progress', 'On Hold', 'Under Review', 'Completed', 'Cancelled'] &&
+      isValidStringList(data.assignedMemberIds, 50) &&
+      isValidStringList(data.assignedSubcontractorIds, 50) &&
+      isValidShortStr(data.specialInstructions, 0, 2000) &&
+      data.archived is bool &&
+      isValidShortStr(data.sourceEnquiryId, 0, 128) &&
+      isValidShortStr(data.createdByUid, 1, 128) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // ---- Tasks Blueprint ----
+    function isValidTask(data) {
+      return data.keys().hasAll([
+        'projectId', 'projectName', 'projectCode', 'siteAddress',
+        'title', 'description', 'assignedUserId', 'assignedUserName',
+        'assignedRole', 'startDate', 'dueDate', 'priority', 'status',
+        'specialInstructions', 'completionNotes', 'issueNotes',
+        'materialsRequested', 'agreedScope', 'createdByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'projectId', 'projectName', 'projectCode', 'siteAddress',
+        'title', 'description', 'assignedUserId', 'assignedUserName',
+        'assignedRole', 'startDate', 'dueDate', 'priority', 'status',
+        'specialInstructions', 'completionNotes', 'issueNotes',
+        'materialsRequested', 'agreedScope', 'createdByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidShortStr(data.projectId, 1, 128) &&
+      isValidShortStr(data.projectName, 1, 160) &&
+      isValidShortStr(data.projectCode, 1, 40) &&
+      isValidShortStr(data.siteAddress, 0, 240) &&
+      isValidShortStr(data.title, 2, 160) &&
+      isValidShortStr(data.description, 0, 2000) &&
+      isValidShortStr(data.assignedUserId, 0, 128) &&
+      isValidShortStr(data.assignedUserName, 0, 120) &&
+      data.assignedRole is string && data.assignedRole in ['team_member', 'subcontractor', 'unassigned'] &&
+      isValidShortStr(data.startDate, 0, 20) &&
+      isValidShortStr(data.dueDate, 0, 20) &&
+      data.priority is string && data.priority in ['Low', 'Medium', 'High', 'Urgent'] &&
+      data.status is string && data.status in ['Pending', 'Accepted', 'In Progress', 'Blocked', 'Completed', 'Approved'] &&
+      isValidShortStr(data.specialInstructions, 0, 2000) &&
+      isValidShortStr(data.completionNotes, 0, 2000) &&
+      isValidShortStr(data.issueNotes, 0, 2000) &&
+      isValidShortStr(data.materialsRequested, 0, 1000) &&
+      isValidShortStr(data.agreedScope, 0, 2000) &&
+      isValidShortStr(data.createdByUid, 1, 128) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // ---- Daily Reports Blueprint ----
+    function isValidDailyReport(data) {
+      return data.keys().hasAll([
+        'projectId', 'projectName', 'taskId', 'taskName',
+        'authorId', 'authorName', 'workDate', 'startTime', 'endTime',
+        'workCompleted', 'workRemaining', 'issuesEncountered',
+        'materialsRequired', 'notes', 'beforePhotoCount', 'afterPhotoCount',
+        'status', 'adminFeedback', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'projectId', 'projectName', 'taskId', 'taskName',
+        'authorId', 'authorName', 'workDate', 'startTime', 'endTime',
+        'workCompleted', 'workRemaining', 'issuesEncountered',
+        'materialsRequired', 'notes', 'beforePhotoCount', 'afterPhotoCount',
+        'status', 'adminFeedback', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidShortStr(data.projectId, 1, 128) &&
+      isValidShortStr(data.projectName, 1, 160) &&
+      isValidShortStr(data.taskId, 0, 128) &&
+      isValidShortStr(data.taskName, 0, 160) &&
+      isValidShortStr(data.authorId, 1, 128) &&
+      isValidShortStr(data.authorName, 1, 120) &&
+      isValidShortStr(data.workDate, 4, 20) &&
+      isValidShortStr(data.startTime, 0, 16) &&
+      isValidShortStr(data.endTime, 0, 16) &&
+      isValidShortStr(data.workCompleted, 3, 2500) &&
+      isValidShortStr(data.workRemaining, 0, 2000) &&
+      isValidShortStr(data.issuesEncountered, 0, 2000) &&
+      isValidShortStr(data.materialsRequired, 0, 1500) &&
+      isValidShortStr(data.notes, 0, 1500) &&
+      data.beforePhotoCount is int && data.beforePhotoCount >= 0 && data.beforePhotoCount <= 100 &&
+      data.afterPhotoCount is int && data.afterPhotoCount >= 0 && data.afterPhotoCount <= 100 &&
+      data.status is string && data.status in ['Submitted', 'Reviewed', 'Approved', 'Requires Update'] &&
+      isValidShortStr(data.adminFeedback, 0, 1000) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // ---- Attendance Blueprint ----
+    function isValidAttendance(data) {
+      return data.keys().hasAll([
+        'userId', 'userName', 'projectId', 'projectName',
+        'checkInDate', 'checkInTime', 'checkOutTime',
+        'gpsShared', 'latitude', 'longitude', 'notes', 'status',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'userId', 'userName', 'projectId', 'projectName',
+        'checkInDate', 'checkInTime', 'checkOutTime',
+        'gpsShared', 'latitude', 'longitude', 'notes', 'status',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidShortStr(data.userId, 1, 128) &&
+      isValidShortStr(data.userName, 1, 120) &&
+      isValidShortStr(data.projectId, 1, 128) &&
+      isValidShortStr(data.projectName, 1, 160) &&
+      isValidShortStr(data.checkInDate, 4, 20) &&
+      isValidShortStr(data.checkInTime, 1, 20) &&
+      isValidShortStr(data.checkOutTime, 0, 20) &&
+      data.gpsShared is bool &&
+      (data.latitude == null || (data.latitude is number && data.latitude >= -90 && data.latitude <= 90)) &&
+      (data.longitude == null || (data.longitude is number && data.longitude >= -180 && data.longitude <= 180)) &&
+      isValidShortStr(data.notes, 0, 600) &&
+      data.status is string && data.status in ['checked_in', 'checked_out'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // ---- Expenses Blueprint (Admin-only financial isolation) ----
+    function isValidExpense(data) {
+      return data.keys().hasAll([
+        'projectId', 'projectName', 'category', 'description',
+        'amount', 'expenseDate', 'receiptUrl', 'enteredByUid', 'enteredByName',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'projectId', 'projectName', 'category', 'description',
+        'amount', 'expenseDate', 'receiptUrl', 'enteredByUid', 'enteredByName',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidShortStr(data.projectId, 1, 128) &&
+      isValidShortStr(data.projectName, 1, 160) &&
+      data.category is string && data.category in ['Material Purchases', 'Subcontractor Costs', 'Equipment Costs', 'Transport Costs', 'Other Project Expenses'] &&
+      isValidShortStr(data.description, 2, 500) &&
+      data.amount is number && data.amount >= 0 && data.amount <= 10000000 &&
+      isValidShortStr(data.expenseDate, 4, 20) &&
+      isValidShortStr(data.receiptUrl, 0, 800) &&
+      isValidShortStr(data.enteredByUid, 1, 128) &&
+      isValidShortStr(data.enteredByName, 1, 120) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // ---- Documents Blueprint ----
+    function isValidDocumentRecord(data) {
+      return data.keys().hasAll([
+        'projectId', 'projectName', 'taskId', 'category',
+        'fileName', 'fileType', 'fileSize', 'storagePath', 'downloadUrl',
+        'uploadedByUid', 'uploadedByName', 'visibleToUids', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'projectId', 'projectName', 'taskId', 'category',
+        'fileName', 'fileType', 'fileSize', 'storagePath', 'downloadUrl',
+        'uploadedByUid', 'uploadedByName', 'visibleToUids', 'createdAt'
+      ]) &&
+      isValidShortStr(data.projectId, 1, 128) &&
+      isValidShortStr(data.projectName, 1, 160) &&
+      isValidShortStr(data.taskId, 0, 128) &&
+      data.category is string && data.category in ['site', 'before', 'after', 'progress', 'completion', 'documents', 'drawings', 'receipts'] &&
+      isValidShortStr(data.fileName, 1, 200) &&
+      isValidShortStr(data.fileType, 1, 100) &&
+      data.fileSize is int && data.fileSize > 0 && data.fileSize <= 10485760 &&
+      isValidShortStr(data.storagePath, 1, 500) &&
+      isValidShortStr(data.downloadUrl, 1, 1200) &&
+      isValidShortStr(data.uploadedByUid, 1, 128) &&
+      isValidShortStr(data.uploadedByName, 1, 120) &&
+      isValidStringList(data.visibleToUids, 50) &&
+      data.createdAt is timestamp;
+    }
+
+    // ---- Notifications Blueprint ----
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+        'recipientUid', 'title', 'message', 'type',
+        'relatedId', 'read', 'createdByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'recipientUid', 'title', 'message', 'type',
+        'relatedId', 'read', 'createdByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidShortStr(data.recipientUid, 1, 128) &&
+      isValidShortStr(data.title, 1, 140) &&
+      isValidShortStr(data.message, 1, 600) &&
+      data.type is string && data.type in ['task', 'report', 'project', 'issue', 'team', 'enquiry'] &&
+      isValidShortStr(data.relatedId, 0, 128) &&
+      data.read is bool &&
+      isValidShortStr(data.createdByUid, 1, 128) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // ---- Activity Log Blueprint ----
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['actorUid', 'actorName', 'action', 'entityType', 'entityId', 'summary', 'createdAt']) &&
+      data.keys().hasOnly(['actorUid', 'actorName', 'action', 'entityType', 'entityId', 'summary', 'createdAt']) &&
+      isValidShortStr(data.actorUid, 1, 128) &&
+      isValidShortStr(data.actorName, 1, 120) &&
+      isValidShortStr(data.action, 1, 80) &&
+      isValidShortStr(data.entityType, 1, 60) &&
+      isValidShortStr(data.entityId, 0, 128) &&
+      isValidShortStr(data.summary, 1, 400) &&
+      data.createdAt is timestamp;
+    }
+
+    // ====================================================
+    // Collection Rules
+    // ====================================================
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isSignedIn() && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    match /companySettings/{docId} {
+      allow get: if isValidId(docId) && isActiveMember();
+      allow list: if false;
+      allow create, update: if isValidId(docId) && isAdmin() && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Public enquiries (existing website quote form)
+    match /quoteRequests/{requestId} {
+      allow create: if isValidId(requestId) &&
+        isValidQuoteRequest(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().adminNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow get: if isValidId(requestId) && isAdmin();
+      allow list: if isAdmin();
+      allow update: if isValidId(requestId) &&
+        isValidQuoteRequest(incoming()) &&
+        isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().referenceCode == existing().referenceCode &&
+        incoming().name == existing().name &&
+        incoming().phone == existing().phone &&
+        incoming().email == existing().email &&
+        incoming().suburb == existing().suburb &&
+        incoming()['service'] == existing()['service'] &&
+        incoming().timeframe == existing().timeframe &&
+        incoming().budgetRange == existing().budgetRange &&
+        incoming().contactMethod == existing().contactMethod &&
+        incoming().description == existing().description &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'convertedProjectId', 'updatedAt']);
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    // Users collection: strict no-self-admin escalation
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || (isSignedIn() && request.auth.uid == userId));
+      allow list: if isAdmin();
+
+      // Admin may create profiles; invited workers may create ONLY their own pending_approval non-admin profile
+      allow create: if isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() || (
+            isVerifiedUser() &&
+            request.auth.uid == userId &&
+            incoming().email == request.auth.token.email &&
+            incoming().role in ['team_member', 'subcontractor'] &&
+            incoming().accountStatus == 'pending_approval'
+          )
+        );
+
+      allow update: if isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() || (
+            isVerifiedUser() &&
+            request.auth.uid == userId &&
+            incoming().role == existing().role &&
+            incoming().accountStatus == existing().accountStatus &&
+            incoming().email == existing().email &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'photoUrl', 'availability', 'skills', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Invitations: readable by Admin or by verified user matching invite email
+    match /teamInvitations/{inviteId} {
+      allow get: if isValidId(inviteId) && (isAdmin() || isVerifiedUser());
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.email == request.auth.token.email);
+      allow create: if isValidId(inviteId) &&
+        isAdmin() &&
+        isValidInvitation(incoming()) &&
+        incoming().status == 'pending' &&
+        incoming().invitedByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(inviteId) &&
+        isValidInvitation(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() || (
+            isVerifiedUser() &&
+            existing().status == 'pending' &&
+            existing().email == request.auth.token.email &&
+            incoming().status == 'accepted' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(inviteId) && isAdmin();
+    }
+
+    // Projects: admin full access; assigned active members/subcontractors read-only
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (
+        isAdmin() || (
+          isActiveMember() &&
+          (request.auth.uid in existing().assignedMemberIds || request.auth.uid in existing().assignedSubcontractorIds)
+        )
+      );
+      allow list: if isAdmin() || (
+        isActiveMember() &&
+        (request.auth.uid in resource.data.assignedMemberIds || request.auth.uid in resource.data.assignedSubcontractorIds)
+      );
+      allow create: if isValidId(projectId) &&
+        isAdmin() &&
+        isValidProject(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(projectId) &&
+        isAdmin() &&
+        isValidProject(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(projectId) && isAdmin();
+    }
+
+    // Tasks: admin full access; assignee can read & update status/notes only
+    match /tasks/{taskId} {
+      allow get: if isValidId(taskId) && (
+        isAdmin() || (isActiveMember() && existing().assignedUserId == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isActiveMember() && resource.data.assignedUserId == request.auth.uid);
+      allow create: if isValidId(taskId) &&
+        isAdmin() &&
+        isValidTask(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(taskId) &&
+        isValidTask(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() || (
+            isActiveMember() &&
+            existing().assignedUserId == request.auth.uid &&
+            existing().status != 'Approved' &&
+            incoming().status in ['Pending', 'Accepted', 'In Progress', 'Blocked', 'Completed'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'completionNotes', 'issueNotes', 'materialsRequested', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(taskId) && isAdmin();
+    }
+
+    // Daily Reports
+    match /dailyReports/{reportId} {
+      allow get: if isValidId(reportId) && (
+        isAdmin() || (isActiveMember() && existing().authorId == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isActiveMember() && resource.data.authorId == request.auth.uid);
+      allow create: if isValidId(reportId) &&
+        isActiveMember() &&
+        isValidDailyReport(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().status == 'Submitted' &&
+        incoming().adminFeedback == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(reportId) &&
+        isValidDailyReport(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() || (
+            isActiveMember() &&
+            existing().authorId == request.auth.uid &&
+            existing().status == 'Requires Update' &&
+            incoming().status == 'Submitted' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'workCompleted', 'workRemaining', 'issuesEncountered',
+              'materialsRequired', 'notes', 'beforePhotoCount', 'afterPhotoCount', 'status', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    // Attendance / Job-site check-in
+    match /attendance/{recordId} {
+      allow get: if isValidId(recordId) && (
+        isAdmin() || (isActiveMember() && existing().userId == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isActiveMember() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(recordId) &&
+        isActiveMember() &&
+        isValidAttendance(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'checked_in' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(recordId) &&
+        isValidAttendance(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() || (
+            isActiveMember() &&
+            existing().userId == request.auth.uid &&
+            existing().status == 'checked_in' &&
+            incoming().status == 'checked_out' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['checkOutTime', 'notes', 'status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(recordId) && isAdmin();
+    }
+
+    // Expenses: strictly Admin-only (financial privacy)
+    match /expenses/{expenseId} {
+      allow get: if isValidId(expenseId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(expenseId) &&
+        isAdmin() &&
+        isValidExpense(incoming()) &&
+        incoming().enteredByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(expenseId) &&
+        isAdmin() &&
+        isValidExpense(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(expenseId) && isAdmin();
+    }
+
+    // Documents & Photos metadata
+    match /documents/{docId} {
+      allow get: if isValidId(docId) && (
+        isAdmin() || (
+          isActiveMember() &&
+          existing().category != 'receipts' &&
+          request.auth.uid in existing().visibleToUids
+        )
+      );
+      allow list: if isAdmin() || (
+        isActiveMember() &&
+        resource.data.category != 'receipts' &&
+        request.auth.uid in resource.data.visibleToUids
+      );
+      allow create: if isValidId(docId) &&
+        isActiveMember() &&
+        isValidDocumentRecord(incoming()) &&
+        incoming().uploadedByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        (incoming().category != 'receipts' || isAdmin());
+      allow update: if false;
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    // Notifications: strict recipient isolation
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (
+        isAdmin() || (isVerifiedUser() && existing().recipientUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.recipientUid == request.auth.uid);
+      allow create: if isValidId(notificationId) &&
+        isActiveMember() &&
+        isValidNotification(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().read == false &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(notificationId) &&
+        isValidNotification(incoming()) &&
+        isVerifiedUser() &&
+        existing().recipientUid == request.auth.uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt']);
+      allow delete: if isValidId(notificationId) && (isAdmin() || (isVerifiedUser() && existing().recipientUid == request.auth.uid));
+    }
+
+    // Append-only audit logs
+    match /activityLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) &&
+        isActiveMember() &&
+        isValidActivityLog(incoming()) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /test/{docId} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Dynamite Carpentry PTY Ltd",
+  "description": "Precision residential and commercial carpentry specialists — structural framing, hardwood decking, pergolas, exterior cladding, and custom interior joinery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
