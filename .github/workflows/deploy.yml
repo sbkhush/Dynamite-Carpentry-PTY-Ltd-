@@ -36,15 +36,30 @@ jobs:
       - name: Build production bundle for GitHub Pages
         env:
           VITE_BASE_PATH: /Dynamite-Carpentry-PTY-Ltd/
-        run: npm run build
-
-      - name: Verify built output is not a placeholder page
         run: |
-          test -f dist/index.html
-          test -f dist/404.html
-          ! grep -qi "My Google AI Studio App" dist/index.html
-          grep -q "/Dynamite-Carpentry-PTY-Ltd/assets/" dist/index.html
-          echo "Verified dist/index.html uses /Dynamite-Carpentry-PTY-Ltd/ base path."
+          npm run clean
+          npm run build
+
+      - name: Verify built output and asset paths
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const base = "/Dynamite-Carpentry-PTY-Ltd/";
+            if (!fs.existsSync("dist/index.html")) throw new Error("Missing dist/index.html");
+            if (!fs.existsSync("dist/404.html")) throw new Error("Missing dist/404.html");
+            const html = fs.readFileSync("dist/index.html", "utf8");
+            if (/My Google AI Studio App/i.test(html)) throw new Error("Placeholder title found in dist/index.html");
+            if (/["\x27]\/assets\//.test(html)) throw new Error("Found unprefixed /assets/ reference in dist/index.html");
+            const refs = [...html.matchAll(/(?:src|href)=["\x27](\/Dynamite-Carpentry-PTY-Ltd\/assets\/[^"\x27]+)["\x27]/g)].map(m => m[1]);
+            if (refs.length < 2) throw new Error("Expected at least JS and CSS asset references in dist/index.html, got: " + JSON.stringify(refs));
+            for (const ref of refs) {
+              const rel = ref.slice(base.length);
+              const filePath = path.join("dist", rel);
+              if (!fs.existsSync(filePath)) throw new Error("Missing built asset referenced by index.html: " + filePath);
+            }
+            console.log("Verified dist/index.html assets exist:", refs);
+          '
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
