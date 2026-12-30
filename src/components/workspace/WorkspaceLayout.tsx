@@ -16,6 +16,7 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Receipt,
   Settings,
   User,
   Users,
@@ -24,6 +25,7 @@ import {
 import React, { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useWorkspaceAuth } from '../../contexts/WorkspaceAuthContext';
+import { BrandLogo } from '../BrandLogo';
 import { SeoHead } from '../SeoHead';
 
 interface NavItem {
@@ -32,20 +34,24 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
   end?: boolean;
   adminOnly?: boolean;
+  subcontractorOnly?: boolean;
   showBadge?: boolean;
 }
 
 const ALL_NAV_ITEMS: NavItem[] = [
   { to: '/workspace', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/workspace/enquiries', label: 'Enquiries', icon: Inbox, adminOnly: true },
+  { to: '/workspace/quotes', label: 'Quotations', icon: FileText, adminOnly: true },
   { to: '/workspace/projects', label: 'Projects', icon: Briefcase },
   { to: '/workspace/tasks', label: 'Tasks', icon: CheckSquare },
   { to: '/workspace/schedule', label: 'Schedule', icon: Calendar },
   { to: '/workspace/reports', label: 'Daily Reports', icon: ClipboardList },
   { to: '/workspace/attendance', label: 'Check-In', icon: Clock },
   { to: '/workspace/documents', label: 'Photos & Docs', icon: FolderOpen },
+  { to: '/workspace/my-invoices', label: 'My Invoices', icon: Receipt, subcontractorOnly: true },
   { to: '/workspace/team', label: 'Team & Subs', icon: Users, adminOnly: true },
-  { to: '/workspace/expenses', label: 'Expenses', icon: DollarSign, adminOnly: true },
+  { to: '/workspace/financials', label: 'Financials', icon: DollarSign, adminOnly: true },
+  { to: '/workspace/expenses', label: 'Expenses Ledger', icon: Receipt, adminOnly: true },
   { to: '/workspace/analytics', label: 'Reports & Stats', icon: BarChart3, adminOnly: true },
   { to: '/workspace/activity', label: 'Activity Log', icon: Activity, adminOnly: true },
   { to: '/workspace/notifications', label: 'Notifications', icon: Bell, showBadge: true },
@@ -94,12 +100,9 @@ export function WorkspaceLayout() {
         />
         <div className="min-h-screen bg-[#151515] text-white flex flex-col justify-center items-center p-6">
           <div className="w-full max-w-md bg-white text-[#151515] border border-neutral-200 p-8 space-y-6">
-            <div>
-              <p className="font-mono text-xs font-medium text-[#C2410C] mb-2">
-                DYNAMITE CARPENTRY PTY LTD
-              </p>
-              <h1 className="font-display text-2xl font-bold tracking-tight">Dynamite Workspace</h1>
-              <p className="text-sm text-neutral-600 mt-1">
+            <div className="space-y-3">
+              <BrandLogo variant="dark" size="md" subtitle="Dynamite Workspace" />
+              <p className="text-sm text-neutral-600">
                 Manage Projects. Coordinate Teams. Track Progress.
               </p>
             </div>
@@ -180,11 +183,21 @@ export function WorkspaceLayout() {
     );
   }
 
-  const navItems = ALL_NAV_ITEMS.filter((item) => !item.adminOnly || role === 'admin');
+  const navItems = ALL_NAV_ITEMS.filter((item) => {
+    if (item.adminOnly && role !== 'admin') return false;
+    if (item.subcontractorOnly && role !== 'subcontractor') return false;
+    return true;
+  });
   const bottomNav = role === 'admin' ? MOBILE_BOTTOM_ADMIN : MOBILE_BOTTOM_WORKER;
 
   const roleLabel =
-    role === 'admin' ? 'Owner / Admin' : role === 'subcontractor' ? 'Subcontractor' : 'Team Member';
+    role === 'admin'
+      ? 'Owner / Admin'
+      : role === 'subcontractor'
+        ? 'Subcontractor'
+        : role === 'customer'
+          ? 'Customer'
+          : 'Team Member';
 
   const currentPageLabel =
     ALL_NAV_ITEMS.find((n) => (n.end ? pathname === n.to : pathname.startsWith(n.to)))?.label ||
@@ -202,12 +215,7 @@ export function WorkspaceLayout() {
         <div className="h-16 px-4 flex items-center justify-between border-b border-white/10">
           {!collapsed && (
             <Link to="/workspace" className="min-w-0">
-              <span className="font-display text-sm font-bold text-white block truncate">
-                Dynamite Workspace
-              </span>
-              <span className="text-[11px] text-[#F58220] block truncate">
-                {roleLabel}
-              </span>
+              <BrandLogo variant="light" size="sm" subtitle={roleLabel} />
             </Link>
           )}
           <button
@@ -251,8 +259,16 @@ export function WorkspaceLayout() {
 
         <div className="p-3 border-t border-white/10 space-y-2">
           <Link
+            to="/portal"
+            className={`flex items-center gap-2.5 px-3 py-1.5 text-xs text-neutral-400 hover:text-white transition-colors ${
+              collapsed ? 'justify-center' : ''
+            }`}
+          >
+            {!collapsed ? 'Customer Portal' : 'C'}
+          </Link>
+          <Link
             to="/"
-            className={`flex items-center gap-2.5 px-3 py-2 text-xs text-neutral-400 hover:text-white transition-colors ${
+            className={`flex items-center gap-2.5 px-3 py-1.5 text-xs text-neutral-400 hover:text-white transition-colors ${
               collapsed ? 'justify-center' : ''
             }`}
           >

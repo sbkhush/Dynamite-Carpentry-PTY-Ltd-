@@ -232,7 +232,7 @@ export async function createTeamInvitation(input: {
   email: string;
   fullName: string;
   phone: string;
-  role: Exclude<UserRole, 'admin'>;
+  role: Exclude<UserRole, 'admin' | 'customer'>;
   employmentType: EmploymentType;
   tradeCategory: TradeCategory;
   skills: string[];

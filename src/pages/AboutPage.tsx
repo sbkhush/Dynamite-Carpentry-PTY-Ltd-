@@ -53,8 +53,9 @@ export function AboutPage() {
                 Whether framing a residential extension, constructing a hardwood deck, or fitting
                 internal joinery, our goal is straightforward communication and clean execution.
               </p>
-              <div className="pt-4 border-t border-[#E2E0D9] text-sm text-neutral-600">
-                <p className="font-semibold text-[#0D0D0D] mb-1">Service Coverage</p>
+              <div className="pt-4 border-t border-[#E2E0D9] text-sm text-neutral-600 space-y-1">
+                <p className="font-semibold text-[#0D0D0D]">Location &amp; Service Coverage</p>
+                <p>{SITE_CONFIG.address}</p>
                 <p>{SITE_CONFIG.serviceArea}</p>
               </div>
             </div>
@@ -122,10 +123,10 @@ export function AboutPage() {
             </Link>
             <a
               href={SITE_CONFIG.phoneHref}
-              className="inline-flex items-center gap-2 px-5 py-3 border border-[#D7D4CB] text-[#0D0D0D] text-sm font-medium hover:border-[#0D0D0D] transition-colors min-h-[44px]"
+              className="inline-flex items-center gap-2 px-5 py-3 border border-[#D7D4CB] text-[#0D0D0D] text-sm font-medium hover:border-[#0D0D0D] transition-colors min-h-[44px] tabular-nums"
             >
               <Phone className="w-4 h-4" aria-hidden="true" />
-              <span>Call</span>
+              <span>{SITE_CONFIG.phoneDisplay}</span>
             </a>
             <a
               href={buildWhatsAppUrl()}

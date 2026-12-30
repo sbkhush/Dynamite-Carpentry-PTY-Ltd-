@@ -34,6 +34,15 @@ export function TermsPage() {
             Natural hardwood and softwood timbers exhibit natural grain, colour, and seasonal
             movement characteristics. Maintenance guidance is provided upon handover.
           </p>
+          <h2 className="font-display text-xl font-bold text-[#0D0D0D] pt-4">
+            Regulated Specialist Trades
+          </h2>
+          <p className="text-sm text-neutral-700 leading-relaxed">
+            {SITE_CONFIG.licensedTradesNotice}
+          </p>
+          <p className="text-xs text-neutral-500 pt-2">
+            {SITE_CONFIG.companyName} · {SITE_CONFIG.address} · {SITE_CONFIG.phoneDisplay}
+          </p>
         </div>
       </section>
     </>

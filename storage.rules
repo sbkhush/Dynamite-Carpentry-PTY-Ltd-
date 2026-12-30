@@ -25,7 +25,8 @@ service firebase.storage {
       return isAdmin() || (
         isSignedIn() &&
         firestore.exists(/databases/ai-studio-2759d0cf-9c1f-465e-b11c-29db80786ded/documents/users/$(request.auth.uid)) &&
-        firestore.get(/databases/ai-studio-2759d0cf-9c1f-465e-b11c-29db80786ded/documents/users/$(request.auth.uid)).data.accountStatus == 'active'
+        firestore.get(/databases/ai-studio-2759d0cf-9c1f-465e-b11c-29db80786ded/documents/users/$(request.auth.uid)).data.accountStatus == 'active' &&
+        firestore.get(/databases/ai-studio-2759d0cf-9c1f-465e-b11c-29db80786ded/documents/users/$(request.auth.uid)).data.role in ['team_member', 'subcontractor']
       );
     }
 
@@ -46,6 +47,14 @@ service firebase.storage {
         category in ['site', 'before', 'after', 'progress', 'completion', 'documents', 'drawings'] &&
         isAllowedImageOrDoc();
       allow write: if isAdmin() && category == 'receipts' && isAllowedImageOrDoc();
+      allow delete: if isAdmin();
+    }
+
+    // Subcontractor invoices: readable by admin and uploading subcontractor only
+    match /invoices/{userId}/{fileName} {
+      allow read: if isAdmin() || (isActiveMember() && request.auth.uid == userId);
+      allow write: if (isAdmin() || (isActiveMember() && request.auth.uid == userId)) &&
+        isAllowedImageOrDoc();
       allow delete: if isAdmin();
     }
 

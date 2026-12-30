@@ -44,8 +44,14 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
+    // Customers are strictly excluded from active worker permissions
     function isActiveMember() {
-      return isAdmin() || (isVerifiedUser() && userDocExists() && userDoc().accountStatus == 'active');
+      return isAdmin() || (
+        isVerifiedUser() &&
+        userDocExists() &&
+        userDoc().accountStatus == 'active' &&
+        userDoc().role in ['team_member', 'subcontractor']
+      );
     }
 
     function isValidShortStr(val, minLen, maxLen) {
@@ -56,9 +62,31 @@ service cloud.firestore {
       return listVal is list && listVal.size() <= maxItems && (listVal.size() == 0 || listVal[0] is string);
     }
 
+    function isValidLineItems(items) {
+      return items is list && items.size() >= 0 && items.size() <= 100;
+    }
+
     // ---- Quote Requests / Customer Enquiries Blueprint ----
     function isValidEnquiryService(val) {
       return val is string && val in [
+        'Carpentry',
+        'Internal Lockup',
+        'Fixing',
+        'External Lockup',
+        'Cladding',
+        'Fit Off',
+        'Decking',
+        'Pergolas',
+        'House Renovations',
+        'Extensions',
+        'Bathroom Renovations',
+        'Kitchen Renovations',
+        'Wardrobes',
+        'Sliding Doors',
+        'Flooring',
+        'Painting & Plastering',
+        'Electrical (Licensed Subcontractor)',
+        'Plumbing (Licensed Subcontractor)',
         'Structural Framing',
         'Hardwood Decking',
         'Pergolas & Outdoor Living',
@@ -131,7 +159,7 @@ service cloud.firestore {
       isValidShortStr(data.fullName, 2, 100) &&
       isValidShortStr(data.phone, 0, 24) &&
       isValidShortStr(data.photoUrl, 0, 600) &&
-      data.role is string && data.role in ['admin', 'team_member', 'subcontractor'] &&
+      data.role is string && data.role in ['admin', 'team_member', 'subcontractor', 'customer'] &&
       isValidShortStr(data.employmentType, 2, 60) &&
       isValidShortStr(data.tradeCategory, 2, 60) &&
       isValidStringList(data.skills, 20) &&
@@ -168,6 +196,14 @@ service cloud.firestore {
     }
 
     // ---- Projects Blueprint ----
+    function isValidWorkflowStage(val) {
+      return val is string && val in [
+        'Enquiry', 'Review', 'Site Inspection', 'Quotation', 'Customer Approval',
+        'Project Creation', 'Team Assignment', 'Work in Progress', 'Quality Check',
+        'Completion', 'Invoice', 'Payment Tracking'
+      ];
+    }
+
     function isValidProject(data) {
       return data.keys().hasAll([
         'projectCode', 'name', 'customerName', 'customerPhone', 'siteAddress',
@@ -177,9 +213,9 @@ service cloud.firestore {
         'createdAt', 'updatedAt'
       ]) &&
       data.keys().hasOnly([
-        'projectCode', 'name', 'customerName', 'customerPhone', 'siteAddress',
+        'projectCode', 'name', 'customerName', 'customerPhone', 'customerUid', 'siteAddress',
         'category', 'description', 'startDate', 'expectedCompletionDate',
-        'priority', 'budget', 'status', 'assignedMemberIds', 'assignedSubcontractorIds',
+        'priority', 'budget', 'status', 'workflowStage', 'assignedMemberIds', 'assignedSubcontractorIds',
         'specialInstructions', 'archived', 'sourceEnquiryId', 'createdByUid',
         'createdAt', 'updatedAt'
       ]) &&
@@ -187,6 +223,7 @@ service cloud.firestore {
       isValidShortStr(data.name, 2, 160) &&
       isValidShortStr(data.customerName, 1, 120) &&
       isValidShortStr(data.customerPhone, 0, 30) &&
+      (!('customerUid' in data) || isValidShortStr(data.customerUid, 0, 128)) &&
       isValidShortStr(data.siteAddress, 2, 240) &&
       isValidShortStr(data.category, 2, 60) &&
       isValidShortStr(data.description, 0, 3000) &&
@@ -195,6 +232,7 @@ service cloud.firestore {
       data.priority is string && data.priority in ['Low', 'Medium', 'High', 'Urgent'] &&
       data.budget is number && data.budget >= 0 && data.budget <= 50000000 &&
       data.status is string && data.status in ['New', 'Planning', 'Assigned', 'In Progress', 'On Hold', 'Under Review', 'Completed', 'Cancelled'] &&
+      (!('workflowStage' in data) || isValidWorkflowStage(data.workflowStage)) &&
       isValidStringList(data.assignedMemberIds, 50) &&
       isValidStringList(data.assignedSubcontractorIds, 50) &&
       isValidShortStr(data.specialInstructions, 0, 2000) &&
@@ -326,13 +364,149 @@ service cloud.firestore {
       ]) &&
       isValidShortStr(data.projectId, 1, 128) &&
       isValidShortStr(data.projectName, 1, 160) &&
-      data.category is string && data.category in ['Material Purchases', 'Subcontractor Costs', 'Equipment Costs', 'Transport Costs', 'Other Project Expenses'] &&
+      data.category is string && data.category in [
+        'Material Purchases',
+        'Labour Expenses',
+        'Subcontractor Costs',
+        'Equipment Costs',
+        'Transport Costs',
+        'Other Project Expenses'
+      ] &&
       isValidShortStr(data.description, 2, 500) &&
       data.amount is number && data.amount >= 0 && data.amount <= 10000000 &&
       isValidShortStr(data.expenseDate, 4, 20) &&
       isValidShortStr(data.receiptUrl, 0, 800) &&
       isValidShortStr(data.enteredByUid, 1, 128) &&
       isValidShortStr(data.enteredByName, 1, 120) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // ---- Formal Project Quotes Blueprint ----
+    function isValidProjectQuote(data) {
+      return data.keys().hasAll([
+        'quoteNumber', 'enquiryId', 'projectId', 'customerName', 'customerEmail',
+        'customerPhone', 'customerUid', 'siteAddress', 'title', 'lineItems',
+        'subtotal', 'gstAmount', 'totalAmount', 'validUntil', 'notes', 'exclusions',
+        'status', 'createdByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'quoteNumber', 'enquiryId', 'projectId', 'customerName', 'customerEmail',
+        'customerPhone', 'customerUid', 'siteAddress', 'title', 'lineItems',
+        'subtotal', 'gstAmount', 'totalAmount', 'validUntil', 'notes', 'exclusions',
+        'status', 'createdByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidShortStr(data.quoteNumber, 2, 40) &&
+      isValidShortStr(data.enquiryId, 0, 128) &&
+      isValidShortStr(data.projectId, 0, 128) &&
+      isValidShortStr(data.customerName, 1, 120) &&
+      isValidShortStr(data.customerEmail, 0, 150) &&
+      isValidShortStr(data.customerPhone, 0, 30) &&
+      isValidShortStr(data.customerUid, 0, 128) &&
+      isValidShortStr(data.siteAddress, 0, 240) &&
+      isValidShortStr(data.title, 2, 160) &&
+      isValidLineItems(data.lineItems) &&
+      data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 50000000 &&
+      data.gstAmount is number && data.gstAmount >= 0 && data.gstAmount <= 10000000 &&
+      data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 60000000 &&
+      isValidShortStr(data.validUntil, 0, 20) &&
+      isValidShortStr(data.notes, 0, 2000) &&
+      isValidShortStr(data.exclusions, 0, 2000) &&
+      data.status is string && data.status in ['Draft', 'Sent', 'Approved', 'Declined', 'Converted'] &&
+      isValidShortStr(data.createdByUid, 1, 128) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // ---- Customer Tax Invoices Blueprint ----
+    function isValidProjectInvoice(data) {
+      return data.keys().hasAll([
+        'invoiceNumber', 'projectId', 'projectName', 'quoteId',
+        'customerName', 'customerEmail', 'customerPhone', 'customerUid',
+        'siteAddress', 'lineItems', 'subtotal', 'gstAmount', 'totalAmount',
+        'issueDate', 'dueDate', 'notes', 'paymentDetails',
+        'status', 'createdByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'invoiceNumber', 'projectId', 'projectName', 'quoteId',
+        'customerName', 'customerEmail', 'customerPhone', 'customerUid',
+        'siteAddress', 'lineItems', 'subtotal', 'gstAmount', 'totalAmount',
+        'issueDate', 'dueDate', 'notes', 'paymentDetails',
+        'status', 'createdByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidShortStr(data.invoiceNumber, 2, 40) &&
+      isValidShortStr(data.projectId, 1, 128) &&
+      isValidShortStr(data.projectName, 1, 160) &&
+      isValidShortStr(data.quoteId, 0, 128) &&
+      isValidShortStr(data.customerName, 1, 120) &&
+      isValidShortStr(data.customerEmail, 0, 150) &&
+      isValidShortStr(data.customerPhone, 0, 30) &&
+      isValidShortStr(data.customerUid, 0, 128) &&
+      isValidShortStr(data.siteAddress, 0, 240) &&
+      isValidLineItems(data.lineItems) &&
+      data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 50000000 &&
+      data.gstAmount is number && data.gstAmount >= 0 && data.gstAmount <= 10000000 &&
+      data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 60000000 &&
+      isValidShortStr(data.issueDate, 4, 20) &&
+      isValidShortStr(data.dueDate, 0, 20) &&
+      isValidShortStr(data.notes, 0, 2000) &&
+      isValidShortStr(data.paymentDetails, 0, 1000) &&
+      data.status is string && data.status in ['Draft', 'Issued', 'Part Paid', 'Paid', 'Overdue', 'Void'] &&
+      isValidShortStr(data.createdByUid, 1, 128) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // ---- Invoice Payments Blueprint ----
+    function isValidInvoicePayment(data) {
+      return data.keys().hasAll([
+        'invoiceId', 'invoiceNumber', 'projectId', 'projectName', 'customerUid',
+        'amount', 'paymentDate', 'method', 'reference', 'notes', 'recordedByUid', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'invoiceId', 'invoiceNumber', 'projectId', 'projectName', 'customerUid',
+        'amount', 'paymentDate', 'method', 'reference', 'notes', 'recordedByUid', 'createdAt'
+      ]) &&
+      isValidShortStr(data.invoiceId, 1, 128) &&
+      isValidShortStr(data.invoiceNumber, 1, 40) &&
+      isValidShortStr(data.projectId, 1, 128) &&
+      isValidShortStr(data.projectName, 1, 160) &&
+      isValidShortStr(data.customerUid, 0, 128) &&
+      data.amount is number && data.amount > 0 && data.amount <= 50000000 &&
+      isValidShortStr(data.paymentDate, 4, 20) &&
+      data.method is string && data.method in ['Bank Transfer', 'Card', 'Cash', 'Cheque', 'Other'] &&
+      isValidShortStr(data.reference, 0, 120) &&
+      isValidShortStr(data.notes, 0, 600) &&
+      isValidShortStr(data.recordedByUid, 1, 128) &&
+      data.createdAt is timestamp;
+    }
+
+    // ---- Subcontractor Invoices Blueprint ----
+    function isValidSubcontractorInvoice(data) {
+      return data.keys().hasAll([
+        'invoiceNumber', 'subcontractorUid', 'subcontractorName',
+        'projectId', 'projectName', 'amount', 'description',
+        'submittedDate', 'attachmentUrl', 'attachmentPath',
+        'status', 'adminNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'invoiceNumber', 'subcontractorUid', 'subcontractorName',
+        'projectId', 'projectName', 'amount', 'description',
+        'submittedDate', 'attachmentUrl', 'attachmentPath',
+        'status', 'adminNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidShortStr(data.invoiceNumber, 2, 40) &&
+      isValidShortStr(data.subcontractorUid, 1, 128) &&
+      isValidShortStr(data.subcontractorName, 1, 120) &&
+      isValidShortStr(data.projectId, 1, 128) &&
+      isValidShortStr(data.projectName, 1, 160) &&
+      data.amount is number && data.amount > 0 && data.amount <= 10000000 &&
+      isValidShortStr(data.description, 2, 1000) &&
+      isValidShortStr(data.submittedDate, 4, 20) &&
+      isValidShortStr(data.attachmentUrl, 0, 1200) &&
+      isValidShortStr(data.attachmentPath, 0, 500) &&
+      data.status is string && data.status in ['Submitted', 'Under Review', 'Approved', 'Rejected', 'Paid'] &&
+      isValidShortStr(data.adminNotes, 0, 1000) &&
       data.createdAt is timestamp &&
       data.updatedAt is timestamp;
     }
@@ -377,7 +551,7 @@ service cloud.firestore {
       isValidShortStr(data.recipientUid, 1, 128) &&
       isValidShortStr(data.title, 1, 140) &&
       isValidShortStr(data.message, 1, 600) &&
-      data.type is string && data.type in ['task', 'report', 'project', 'issue', 'team', 'enquiry'] &&
+      data.type is string && data.type in ['task', 'report', 'project', 'issue', 'team', 'enquiry', 'finance'] &&
       isValidShortStr(data.relatedId, 0, 128) &&
       data.read is bool &&
       isValidShortStr(data.createdByUid, 1, 128) &&
@@ -448,7 +622,6 @@ service cloud.firestore {
       allow get: if isValidId(userId) && (isAdmin() || (isSignedIn() && request.auth.uid == userId));
       allow list: if isAdmin();
 
-      // Admin may create profiles; invited workers may create ONLY their own pending_approval non-admin profile
       allow create: if isValidId(userId) &&
         isValidUserProfile(incoming()) &&
         incoming().createdAt == request.time &&
@@ -481,7 +654,7 @@ service cloud.firestore {
       allow delete: if isValidId(userId) && isAdmin();
     }
 
-    // Invitations: readable by Admin or by verified user matching invite email
+    // Invitations
     match /teamInvitations/{inviteId} {
       allow get: if isValidId(inviteId) && (isAdmin() || isVerifiedUser());
       allow list: if isAdmin() || (isVerifiedUser() && resource.data.email == request.auth.token.email);
@@ -508,18 +681,16 @@ service cloud.firestore {
       allow delete: if isValidId(inviteId) && isAdmin();
     }
 
-    // Projects: admin full access; assigned active members/subcontractors read-only
+    // Projects: admin full access; assigned workers & linked customerUid read-only
     match /projects/{projectId} {
       allow get: if isValidId(projectId) && (
-        isAdmin() || (
-          isActiveMember() &&
-          (request.auth.uid in existing().assignedMemberIds || request.auth.uid in existing().assignedSubcontractorIds)
-        )
+        isAdmin() ||
+        (isActiveMember() && (request.auth.uid in existing().assignedMemberIds || request.auth.uid in existing().assignedSubcontractorIds)) ||
+        (isVerifiedUser() && 'customerUid' in existing() && existing().customerUid == request.auth.uid && existing().customerUid != '')
       );
-      allow list: if isAdmin() || (
-        isActiveMember() &&
-        (request.auth.uid in resource.data.assignedMemberIds || request.auth.uid in resource.data.assignedSubcontractorIds)
-      );
+      allow list: if isAdmin() ||
+        (isActiveMember() && (request.auth.uid in resource.data.assignedMemberIds || request.auth.uid in resource.data.assignedSubcontractorIds)) ||
+        (isVerifiedUser() && resource.data.customerUid == request.auth.uid);
       allow create: if isValidId(projectId) &&
         isAdmin() &&
         isValidProject(incoming()) &&
@@ -535,7 +706,7 @@ service cloud.firestore {
       allow delete: if isValidId(projectId) && isAdmin();
     }
 
-    // Tasks: admin full access; assignee can read & update status/notes only
+    // Tasks
     match /tasks/{taskId} {
       allow get: if isValidId(taskId) && (
         isAdmin() || (isActiveMember() && existing().assignedUserId == request.auth.uid)
@@ -598,7 +769,7 @@ service cloud.firestore {
       allow delete: if isValidId(reportId) && isAdmin();
     }
 
-    // Attendance / Job-site check-in
+    // Attendance
     match /attendance/{recordId} {
       allow get: if isValidId(recordId) && (
         isAdmin() || (isActiveMember() && existing().userId == request.auth.uid)
@@ -644,6 +815,111 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time;
       allow delete: if isValidId(expenseId) && isAdmin();
+    }
+
+    // Formal Quotes: Admin full access; linked customer read-only when Sent/Approved/Declined/Converted
+    match /quotes/{quoteId} {
+      allow get: if isValidId(quoteId) && (
+        isAdmin() || (
+          isVerifiedUser() &&
+          existing().customerUid == request.auth.uid &&
+          existing().customerUid != '' &&
+          existing().status in ['Sent', 'Approved', 'Declined', 'Converted']
+        )
+      );
+      allow list: if isAdmin() || (
+        isVerifiedUser() &&
+        resource.data.customerUid == request.auth.uid &&
+        resource.data.status in ['Sent', 'Approved', 'Declined', 'Converted']
+      );
+      allow create: if isValidId(quoteId) &&
+        isAdmin() &&
+        isValidProjectQuote(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(quoteId) &&
+        isValidProjectQuote(incoming()) &&
+        isAdmin() &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(quoteId) && isAdmin();
+    }
+
+    // Customer Invoices: Admin full access; linked customer read-only when non-Draft
+    match /invoices/{invoiceId} {
+      allow get: if isValidId(invoiceId) && (
+        isAdmin() || (
+          isVerifiedUser() &&
+          existing().customerUid == request.auth.uid &&
+          existing().customerUid != '' &&
+          existing().status in ['Issued', 'Part Paid', 'Paid', 'Overdue']
+        )
+      );
+      allow list: if isAdmin() || (
+        isVerifiedUser() &&
+        resource.data.customerUid == request.auth.uid &&
+        resource.data.status in ['Issued', 'Part Paid', 'Paid', 'Overdue']
+      );
+      allow create: if isValidId(invoiceId) &&
+        isAdmin() &&
+        isValidProjectInvoice(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(invoiceId) &&
+        isValidProjectInvoice(incoming()) &&
+        isAdmin() &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(invoiceId) && isAdmin();
+    }
+
+    // Payments ledger: Admin write/delete; read by Admin or linked customer
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && (
+        isAdmin() || (
+          isVerifiedUser() &&
+          existing().customerUid == request.auth.uid &&
+          existing().customerUid != ''
+        )
+      );
+      allow list: if isAdmin() || (
+        isVerifiedUser() &&
+        resource.data.customerUid == request.auth.uid
+      );
+      allow create: if isValidId(paymentId) &&
+        isAdmin() &&
+        isValidInvoicePayment(incoming()) &&
+        incoming().recordedByUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(paymentId) && isAdmin();
+    }
+
+    // Subcontractor Invoices: subcontractors submit & read own ONLY; Admin reviews all
+    match /subcontractorInvoices/{subInvoiceId} {
+      allow get: if isValidId(subInvoiceId) && (
+        isAdmin() || (isActiveMember() && existing().subcontractorUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isActiveMember() && resource.data.subcontractorUid == request.auth.uid);
+      allow create: if isValidId(subInvoiceId) &&
+        isActiveMember() &&
+        isValidSubcontractorInvoice(incoming()) &&
+        incoming().subcontractorUid == request.auth.uid &&
+        incoming().status == 'Submitted' &&
+        incoming().adminNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(subInvoiceId) &&
+        isValidSubcontractorInvoice(incoming()) &&
+        isAdmin() &&
+        incoming().subcontractorUid == existing().subcontractorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(subInvoiceId) && isAdmin();
     }
 
     // Documents & Photos metadata

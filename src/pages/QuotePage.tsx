@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, Loader2, MessageSquare, Phone } from 'lucide-react';
+import { BrandLogo } from '../components/BrandLogo';
 import { SeoHead } from '../components/SeoHead';
 import {
+  buildQuoteMailtoUrl,
   buildQuoteWhatsAppMessage,
   buildWhatsAppUrl,
   SITE_CONFIG,
@@ -14,6 +16,7 @@ import {
   CONTACT_METHOD_OPTIONS,
   ContactMethodOption,
   FIELD_LIMITS,
+  PRIMARY_SERVICE_OPTIONS,
   QuoteFormErrors,
   QuoteFormInput,
   SERVICE_OPTIONS,
@@ -33,7 +36,7 @@ export function QuotePage() {
   const requestedService = searchParams.get('service');
   const initialService: ServiceOption = SERVICE_OPTIONS.includes(requestedService as ServiceOption)
     ? (requestedService as ServiceOption)
-    : 'Hardwood Decking';
+    : 'Carpentry';
 
   const [form, setForm] = useState<QuoteFormInput>({
     name: '',
@@ -178,7 +181,14 @@ export function QuotePage() {
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-3 mb-6">
+              <div className="mb-6 pb-5 border-b border-[#E2E0D9] flex items-center justify-between gap-4">
+                <BrandLogo variant="dark" size="sm" subtitle={SITE_CONFIG.tagline} />
+                <span className="text-xs font-mono text-neutral-500 text-right">
+                  {SITE_CONFIG.phoneDisplay}<br />Werribee, VIC
+                </span>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3 mb-6 no-print">
                 <a
                   href={buildWhatsAppUrl(waText)}
                   target="_blank"
@@ -189,12 +199,24 @@ export function QuotePage() {
                   <span>Send Photos via WhatsApp</span>
                 </a>
                 <a
-                  href={SITE_CONFIG.phoneHref}
+                  href={buildQuoteMailtoUrl({
+                    referenceCode: receipt.referenceCode,
+                    name: receipt.submitted.name,
+                    service: receipt.submitted.service,
+                    suburb: receipt.submitted.suburb,
+                    description: receipt.submitted.description,
+                  })}
                   className="inline-flex items-center justify-center gap-2 px-5 py-3.5 border border-[#0D0D0D] text-[#0D0D0D] text-sm font-semibold hover:bg-[#0D0D0D] hover:text-white transition-colors min-h-[44px]"
                 >
-                  <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Call Us</span>
+                  <span>Email Copy</span>
                 </a>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 border border-[#CFCBC2] text-neutral-800 text-sm font-medium hover:border-[#0D0D0D] transition-colors min-h-[44px]"
+                >
+                  <span>Print Receipt</span>
+                </button>
               </div>
 
               <div className="pt-5 border-t border-[#E2E0D9] flex flex-wrap gap-5 text-sm">
@@ -345,7 +367,7 @@ export function QuotePage() {
                     aria-invalid={Boolean(errors.phone)}
                     aria-describedby={errors.phone ? 'error-phone' : undefined}
                     className={inputBaseClass(Boolean(errors.phone))}
-                    placeholder="e.g. 0400 000 000"
+                    placeholder="e.g. 0490 076 650"
                   />
                   {errors.phone && (
                     <p id="error-phone" role="alert" className="mt-1.5 text-xs font-medium text-red-700">
@@ -416,12 +438,17 @@ export function QuotePage() {
                     onChange={(e) => updateField('service', e.target.value as ServiceOption)}
                     className={inputBaseClass(Boolean(errors.service))}
                   >
-                    {SERVICE_OPTIONS.map((option) => (
+                    {PRIMARY_SERVICE_OPTIONS.map((option) => (
                       <option key={option} value={option}>
                         {option}
                       </option>
                     ))}
                   </select>
+                  {(form.service.includes('Electrical') || form.service.includes('Plumbing')) && (
+                    <p className="mt-1.5 text-xs text-[#9A3412]">
+                      Coordinated through appropriately licensed independent subcontractors.
+                    </p>
+                  )}
                 </div>
 
                 <div>

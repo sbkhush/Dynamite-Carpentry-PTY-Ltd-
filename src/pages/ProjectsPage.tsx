@@ -5,7 +5,7 @@ import { SafeImage } from '../components/SafeImage';
 import { SeoHead } from '../components/SeoHead';
 import { PROJECT_REFERENCES, ProjectReference } from '../data/servicesData';
 
-const CATEGORIES = ['All', 'Decking', 'Framing', 'Pergolas', 'Joinery', 'Cladding'] as const;
+const CATEGORIES = ['All', 'Decking', 'Framing', 'Pergolas', 'Joinery', 'Cladding', 'Renovations'] as const;
 type CategoryFilter = (typeof CATEGORIES)[number];
 
 export function ProjectsPage() {
@@ -110,13 +110,16 @@ export function ProjectsPage() {
                 className="flex flex-col bg-white border border-[#E2E0D9] group"
               >
                 {project.image ? (
-                  <div className="aspect-[4/3] overflow-hidden bg-[#141414]">
+                  <div className="relative aspect-[4/3] overflow-hidden bg-[#141414]">
                     <SafeImage
                       src={project.image}
                       alt={project.imageAlt || project.title}
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                       fallbackLabel={project.title}
                     />
+                    <span className="absolute bottom-2.5 left-2.5 bg-[#0D0D0D]/80 text-white px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider">
+                      Illustrative Visual
+                    </span>
                   </div>
                 ) : (
                   <div className="aspect-[4/3] bg-[#0D0D0D] text-white p-8 flex flex-col justify-between">
@@ -147,10 +150,10 @@ export function ProjectsPage() {
                       Inspect Deliverables
                     </button>
                     <Link
-                      to={`/quote?service=${encodeURIComponent(project.serviceLink)}`}
+                      to={`/services/${project.serviceSlug}`}
                       className="text-sm font-medium text-[#C2410C] hover:text-[#9A3412] transition-colors whitespace-nowrap"
                     >
-                      Quote similar →
+                      Service details →
                     </Link>
                   </div>
                 </div>

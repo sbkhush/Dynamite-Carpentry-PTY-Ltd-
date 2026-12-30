@@ -1,19 +1,27 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, MessageSquare, Phone } from 'lucide-react';
+import { ArrowRight, Info, MessageSquare, Phone } from 'lucide-react';
+import { BeforeAfterSlider } from '../components/BeforeAfterSlider';
 import { SafeImage } from '../components/SafeImage';
 import { SeoHead } from '../components/SeoHead';
 import { buildWhatsAppUrl, SITE_CONFIG } from '../config/siteConfig';
-import { IMAGES, PROCESS_STEPS, PROJECT_REFERENCES, SERVICES } from '../data/servicesData';
+import {
+  BEFORE_AFTER_COMPARISONS,
+  IMAGES,
+  PROCESS_STEPS,
+  PROJECT_REFERENCES,
+  SERVICES,
+} from '../data/servicesData';
 
 export function HomePage() {
-  const featuredServices = SERVICES.slice(0, 5);
+  const featuredServices = SERVICES.filter((s) => s.featuredOnHome).slice(0, 6);
   const featuredProjects = PROJECT_REFERENCES.slice(0, 3);
+  const heroBeforeAfter = BEFORE_AFTER_COMPARISONS[0];
 
   return (
     <>
       <SeoHead
-        title="Dynamite Carpentry PTY Ltd | Structural & Architectural Carpentry"
-        description="Dynamite Carpentry PTY Ltd delivers structural framing, hardwood decking, bespoke pergolas, exterior cladding, and interior joinery. Request a quote online."
+        title={`${SITE_CONFIG.companyName} | ${SITE_CONFIG.tagline}`}
+        description={`${SITE_CONFIG.heroHeadline} Carpentry, internal lockup, cladding, decking, pergolas, house renovations, extensions, kitchens, bathrooms & flooring in Werribee, VIC. Call ${SITE_CONFIG.phoneDisplay}.`}
         path="/"
       />
 
@@ -22,7 +30,7 @@ export function HomePage() {
         <div className="relative min-h-[560px] lg:min-h-[680px] flex items-end">
           <SafeImage
             src={IMAGES.heroDeck}
-            alt="Newly built spotted gum hardwood deck wrapping a contemporary matte black steel and glass home"
+            alt="Illustrative spotted gum hardwood deck wrapping a contemporary matte black steel and glass home"
             loading="eager"
             fetchPriority="high"
             className="absolute inset-0 w-full h-full object-cover object-center"
@@ -30,20 +38,21 @@ export function HomePage() {
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#0D0D0D] via-[#0D0D0D]/70 to-[#0D0D0D]/30"
+            className="absolute inset-0 bg-gradient-to-t from-[#0D0D0D] via-[#0D0D0D]/72 to-[#0D0D0D]/32"
           />
 
           <div className="relative z-10 w-full mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-24 pb-16 lg:pb-24">
             <div className="max-w-2xl">
               <p className="text-xs sm:text-sm font-medium text-[#FB923C] tracking-wide mb-4">
-                Dynamite Carpentry PTY Ltd · Structural &amp; Finish Carpentry
+                {SITE_CONFIG.tagline} · Werribee, VIC
               </p>
-              <h1 className="font-display text-[clamp(2.25rem,4.5vw,3.75rem)] font-bold leading-[1.06] tracking-[-0.03em] text-white mb-6">
-                Precision timber work built straight, square, and to last.
+              <h1 className="font-display text-[clamp(2.25rem,4.6vw,3.75rem)] font-bold leading-[1.06] tracking-[-0.03em] text-white mb-6">
+                {SITE_CONFIG.heroHeadline}
               </h1>
               <p className="text-base sm:text-lg text-neutral-200 leading-relaxed max-w-xl mb-8">
-                From structural wall framing and engineered roof beams to hardwood decking,
-                custom pergolas, exterior cladding, and fine interior fix-out.
+                Complete residential and commercial carpentry — from lockup, fixing, cladding,
+                decking, and pergolas through to house renovations, extensions, kitchens,
+                bathrooms, wardrobes, and flooring.
               </p>
               <div className="flex flex-wrap items-center gap-4">
                 <Link
@@ -53,12 +62,13 @@ export function HomePage() {
                   <span>Request a Quote</span>
                   <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                 </Link>
-                <Link
-                  to="/projects"
-                  className="inline-flex items-center justify-center px-5 py-3.5 border border-white/30 text-white text-sm font-medium hover:border-white hover:bg-white/10 transition-colors whitespace-nowrap min-h-[44px]"
+                <a
+                  href={SITE_CONFIG.phoneHref}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 border border-white/30 text-white text-sm font-medium hover:border-white hover:bg-white/10 transition-colors whitespace-nowrap min-h-[44px] tabular-nums"
                 >
-                  View Reference Work
-                </Link>
+                  <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{SITE_CONFIG.phoneDisplay}</span>
+                </a>
               </div>
             </div>
           </div>
@@ -68,10 +78,10 @@ export function HomePage() {
         <div className="border-t border-white/10 bg-[#141414]">
           <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/10">
             {[
-              { title: 'Structural Framing', sub: 'Walls, trusses & LVL beams', href: '/services#framing' },
-              { title: 'Hardwood Decking', sub: 'Spotted gum, blackbutt & steps', href: '/services#decks' },
-              { title: 'Pergolas & Screens', sub: 'Alfresco frames & privacy battens', href: '/services#pergolas' },
-              { title: 'Interior Joinery', sub: 'Doors, skirtings & slat walls', href: '/services#joinery' },
+              { title: 'Lockup, Fixing & Fit Off', sub: 'Framing, jambs, trim & hardware', href: '/services/internal-lockup' },
+              { title: 'Decking & Pergolas', sub: 'Hardwood decks & alfresco frames', href: '/services/decking' },
+              { title: 'Renovations & Extensions', sub: 'Houses, kitchens & bathrooms', href: '/services/house-renovations' },
+              { title: 'Flooring, Robes & Doors', sub: 'Wardrobes, sliders & finishes', href: '/services/flooring' },
             ].map((item) => (
               <Link
                 key={item.title}
@@ -94,21 +104,21 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Core Capabilities — Asymmetric Bento Layout */}
+      {/* Core Capabilities — Asymmetric Grid */}
       <section className="py-20 lg:py-28 bg-white">
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 lg:mb-16 pb-8 border-b border-[#E2E0D9]">
             <div className="max-w-2xl">
-              <p className="text-xs font-medium text-[#C2410C] mb-3">Capabilities</p>
+              <p className="text-xs font-medium text-[#C2410C] mb-3">16 Services + Coordinated Trades</p>
               <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0D0D0D]">
-                Core carpentry services across structural and architectural stages
+                Every stage from framing through final fit-off and renovation finishes
               </h2>
             </div>
             <Link
               to="/services"
               className="inline-flex items-center gap-2 text-sm font-semibold text-[#0D0D0D] hover:text-[#C2410C] transition-colors whitespace-nowrap shrink-0"
             >
-              <span>All Services</span>
+              <span>Explore All 18 Services</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </div>
@@ -120,21 +130,28 @@ export function HomePage() {
                 <article
                   key={service.id}
                   className={`group flex flex-col border border-[#E2E0D9] bg-[#F5F4F0] ${
-                    isLead ? 'md:col-span-2' : ''
+                    isLead ? 'md:col-span-2 lg:col-span-2' : ''
                   }`}
                 >
-                  <div className={`relative overflow-hidden bg-[#141414] ${isLead ? 'aspect-[16/9] md:aspect-[21/10]' : 'aspect-[4/3]'}`}>
+                  <div
+                    className={`relative overflow-hidden bg-[#141414] ${
+                      isLead ? 'aspect-[16/9] md:aspect-[21/10]' : 'aspect-[4/3]'
+                    }`}
+                  >
                     <SafeImage
                       src={service.image}
                       alt={service.imageAlt || service.title}
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                       fallbackLabel={service.title}
                     />
+                    <span className="absolute bottom-2.5 left-2.5 bg-[#0D0D0D]/80 text-white px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider">
+                      Illustrative Visual
+                    </span>
                   </div>
                   <div className="p-6 flex flex-col flex-1 justify-between">
                     <div>
                       <p className="text-xs font-mono text-neutral-600 mb-2 tabular-nums">
-                        {service.number} / {service.title}
+                        {service.number} / {service.group}
                       </p>
                       <h3 className="font-display text-xl font-bold text-[#0D0D0D] mb-2">
                         {service.title}
@@ -145,10 +162,10 @@ export function HomePage() {
                     </div>
                     <div className="mt-6 pt-4 border-t border-[#E2E0D9] flex items-center justify-between gap-4">
                       <Link
-                        to={`/services#${service.id}`}
+                        to={`/services/${service.id}`}
                         className="text-sm font-semibold text-[#0D0D0D] hover:text-[#C2410C] transition-colors whitespace-nowrap"
                       >
-                        Scope &amp; Materials
+                        Service Details
                       </Link>
                       <Link
                         to={`/quote?service=${encodeURIComponent(service.title)}`}
@@ -162,15 +179,79 @@ export function HomePage() {
               );
             })}
           </div>
+
+          {/* Complete 16-Service + Licensed Subcontractor Quick Directory */}
+          <div className="mt-12 pt-10 border-t border-[#E2E0D9]">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+              <h3 className="font-display text-lg font-bold text-[#0D0D0D]">
+                Complete service directory
+              </h3>
+              <p className="text-xs text-neutral-600 flex items-center gap-1.5">
+                <Info className="w-3.5 h-3.5 text-[#C2410C] shrink-0" aria-hidden="true" />
+                <span>Electrical &amp; plumbing arranged via appropriately licensed independent subcontractors.</span>
+              </p>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-6 gap-y-3 text-sm">
+              {SERVICES.map((svc) => (
+                <Link
+                  key={svc.id}
+                  to={`/services/${svc.id}`}
+                  className="py-1.5 text-neutral-800 hover:text-[#C2410C] border-b border-transparent hover:border-[#C2410C] transition-colors flex items-center gap-1.5"
+                >
+                  <span className="font-mono text-[11px] text-neutral-400 tabular-nums">{svc.number}</span>
+                  <span className="truncate">{svc.title.replace(' (Licensed Subcontractor)', '')}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Interactive Before & After Highlight */}
+      <section className="py-20 lg:py-24 bg-[#F5F4F0] border-y border-[#E2E0D9]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+            <div className="lg:col-span-5 space-y-5">
+              <p className="text-xs font-medium text-[#C2410C]">Before &amp; After Gallery</p>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0D0D0D]">
+                From structural lockup framing to finished living space
+              </h2>
+              <p className="text-sm sm:text-base text-neutral-700 leading-relaxed">
+                Slide across to compare exposed internal framing against completed oak flooring,
+                flush skirting, matte black framed doors, and slatted wall detailing.
+              </p>
+              <p className="text-xs text-neutral-500 leading-relaxed">
+                Note: Illustrative stock comparison demonstrating construction stages — not
+                represented as a completed Dynamite Carpentry project photograph.
+              </p>
+              <Link
+                to="/gallery"
+                className="inline-flex items-center gap-2 px-5 py-3 bg-[#0D0D0D] text-white text-sm font-semibold hover:bg-[#C2410C] transition-colors min-h-[44px]"
+              >
+                <span>Open Full Gallery</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+            </div>
+            <div className="lg:col-span-7">
+              <BeforeAfterSlider
+                beforeImage={heroBeforeAfter.beforeImage}
+                afterImage={heroBeforeAfter.afterImage}
+                beforeAlt={heroBeforeAfter.beforeAlt}
+                afterAlt={heroBeforeAfter.afterAlt}
+                beforeLabel={heroBeforeAfter.beforeLabel}
+                afterLabel={heroBeforeAfter.afterLabel}
+              />
+            </div>
+          </div>
         </div>
       </section>
 
       {/* Representative Work Preview */}
-      <section className="py-20 lg:py-24 bg-[#F5F4F0] border-y border-[#E2E0D9]">
+      <section className="py-20 lg:py-24 bg-white">
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
             <div className="max-w-xl">
-              <p className="text-xs font-medium text-[#C2410C] mb-3">Selected Work</p>
+              <p className="text-xs font-medium text-[#C2410C] mb-3">Selected Scopes</p>
               <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0D0D0D]">
                 Reference builds &amp; specification standards
               </h2>
@@ -179,21 +260,24 @@ export function HomePage() {
               to="/projects"
               className="inline-flex items-center gap-2 text-sm font-semibold text-[#0D0D0D] hover:text-[#C2410C] transition-colors whitespace-nowrap shrink-0"
             >
-              <span>Browse All Scopes</span>
+              <span>Browse All Reference Scopes</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {featuredProjects.map((project) => (
-              <article key={project.id} className="flex flex-col bg-white border border-[#E2E0D9]">
-                <div className="aspect-[4/3] overflow-hidden bg-[#141414]">
+              <article key={project.id} className="flex flex-col bg-[#F5F4F0] border border-[#E2E0D9]">
+                <div className="relative aspect-[4/3] overflow-hidden bg-[#141414]">
                   <SafeImage
                     src={project.image}
                     alt={project.imageAlt || project.title}
                     className="w-full h-full object-cover"
                     fallbackLabel={project.title}
                   />
+                  <span className="absolute bottom-2.5 left-2.5 bg-[#0D0D0D]/80 text-white px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider">
+                    Illustrative Visual
+                  </span>
                 </div>
                 <div className="p-6 flex flex-col flex-1 justify-between">
                   <div>
@@ -222,16 +306,16 @@ export function HomePage() {
       </section>
 
       {/* Process Sequence */}
-      <section className="py-20 lg:py-28 bg-white">
+      <section className="py-20 lg:py-28 bg-[#F5F4F0] border-t border-[#E2E0D9]">
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mb-14">
-            <p className="text-xs font-medium text-[#C2410C] mb-3">How We Work</p>
+            <p className="text-xs font-medium text-[#C2410C] mb-3">12-Stage Workflow</p>
             <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0D0D0D]">
-              Straightforward quoting, clear written scope, clean site handover
+              From enquiry and site inspection through tracked build and handover
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10 border-t border-[#E2E0D9] pt-10">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10 border-t border-[#D7D4CB] pt-10">
             {PROCESS_STEPS.map((step) => (
               <div key={step.number} className="space-y-3">
                 <p className="font-mono text-sm font-medium text-[#C2410C] tabular-nums">
@@ -247,13 +331,19 @@ export function HomePage() {
             ))}
           </div>
 
-          <div className="mt-12">
+          <div className="mt-12 flex flex-wrap items-center gap-6">
             <Link
               to="/process"
               className="inline-flex items-center gap-2 text-sm font-semibold text-[#0D0D0D] hover:text-[#C2410C] transition-colors"
             >
-              <span>Read Full Build Process &amp; FAQ</span>
+              <span>View Full 12-Stage Workflow &amp; FAQ</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+            <Link
+              to="/portal"
+              className="text-sm font-medium text-neutral-600 hover:text-[#C2410C] transition-colors"
+            >
+              Customer Portal Preview →
             </Link>
           </div>
         </div>
@@ -264,13 +354,15 @@ export function HomePage() {
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-7">
-              <p className="text-xs font-medium text-[#FB923C] mb-3">Start Your Project</p>
+              <p className="text-xs font-medium text-[#FB923C] mb-3">
+                {SITE_CONFIG.address}
+              </p>
               <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white mb-4">
-                Have plans, rough measurements, or a carpentry brief ready?
+                Have plans, rough measurements, or a renovation brief ready?
               </h2>
               <p className="text-base text-neutral-300 leading-relaxed max-w-xl">
                 Submit your project details online to receive a reference number immediately, or
-                speak directly via phone or WhatsApp to check availability.
+                reach Dynamite Carpentry PTY Ltd directly on {SITE_CONFIG.phoneDisplay} or WhatsApp.
               </p>
             </div>
             <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col gap-3">
@@ -284,10 +376,10 @@ export function HomePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <a
                   href={SITE_CONFIG.phoneHref}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 border border-white/25 text-white text-sm font-medium hover:border-white hover:bg-white/10 transition-colors min-h-[44px]"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 border border-white/25 text-white text-sm font-medium hover:border-white hover:bg-white/10 transition-colors min-h-[44px] tabular-nums"
                 >
                   <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Call Directly</span>
+                  <span>{SITE_CONFIG.phoneDisplay}</span>
                 </a>
                 <a
                   href={buildWhatsAppUrl()}

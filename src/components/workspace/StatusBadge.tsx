@@ -29,6 +29,17 @@ const STATUS_STYLES: Record<string, string> = {
   inactive: 'bg-neutral-200 text-neutral-700 border-neutral-300',
   checked_in: 'bg-emerald-50 text-emerald-900 border-emerald-300',
   checked_out: 'bg-neutral-100 text-neutral-800 border-neutral-300',
+  // Quotations & Invoices
+  Draft: 'bg-neutral-100 text-neutral-700 border-neutral-300',
+  Sent: 'bg-sky-50 text-sky-900 border-sky-300',
+  Issued: 'bg-sky-50 text-sky-900 border-sky-300',
+  'Part Paid': 'bg-amber-50 text-amber-900 border-amber-300',
+  Paid: 'bg-emerald-50 text-emerald-900 border-emerald-300',
+  Overdue: 'bg-red-50 text-red-900 border-red-300',
+  Void: 'bg-neutral-200 text-neutral-600 border-neutral-400',
+  Converted: 'bg-emerald-50 text-emerald-900 border-emerald-300',
+  Declined: 'bg-red-50 text-red-900 border-red-300',
+  Rejected: 'bg-red-50 text-red-900 border-red-300',
 };
 
 export function StatusTag({ value }: { value: string }) {
@@ -40,3 +51,5 @@ export function StatusTag({ value }: { value: string }) {
     </span>
   );
 }
+
+export const StatusBadge = StatusTag;

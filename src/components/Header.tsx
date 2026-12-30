@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Menu, MessageSquare, Phone, X } from 'lucide-react';
+import { BrandLogo } from './BrandLogo';
 import { buildWhatsAppUrl, SITE_CONFIG } from '../config/siteConfig';
 
 const NAV_LINKS = [
   { to: '/services', label: 'Services' },
   { to: '/projects', label: 'Projects' },
-  { to: '/process', label: 'Process' },
+  { to: '/gallery', label: 'Gallery' },
   { to: '/about', label: 'About' },
   { to: '/contact', label: 'Contact' },
 ] as const;
@@ -29,14 +30,15 @@ export function Header() {
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-40 h-16 bg-[#0D0D0D]/95 backdrop-blur-sm border-b border-white/10">
+    <header className="sticky top-0 z-40 h-16 bg-[#0D0D0D]/95 backdrop-blur-sm border-b border-white/10 no-print">
       <div className="mx-auto max-w-[1280px] h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
-        {/* Zone 1: Single clean text wordmark */}
+        {/* Zone 1: Architectural Roof + Hammer Logo Mark & Wordmark */}
         <Link
           to="/"
-          className="font-display text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 hover:text-[#FB923C] transition-colors"
+          className="hover:opacity-90 transition-opacity shrink-0"
+          aria-label="Dynamite Carpentry PTY Ltd — Home"
         >
-          {SITE_CONFIG.shortName}
+          <BrandLogo variant="light" size="sm" />
         </Link>
 
         {/* Zone 2: 5 clean single-line navigation links */}
@@ -114,6 +116,36 @@ export function Header() {
                 {item.label}
               </NavLink>
             ))}
+            <NavLink
+              to="/process"
+              className={({ isActive }) =>
+                `py-4 text-lg font-display font-semibold flex items-center justify-between ${
+                  isActive ? 'text-[#FB923C]' : 'text-white'
+                }`
+              }
+            >
+              Our Process
+            </NavLink>
+            <NavLink
+              to="/portal"
+              className={({ isActive }) =>
+                `py-4 text-base font-medium flex items-center justify-between ${
+                  isActive ? 'text-[#FB923C]' : 'text-neutral-300'
+                }`
+              }
+            >
+              Customer Portal
+            </NavLink>
+            <NavLink
+              to="/workspace"
+              className={({ isActive }) =>
+                `py-4 text-base font-medium flex items-center justify-between ${
+                  isActive ? 'text-[#FB923C]' : 'text-[#FB923C]'
+                }`
+              }
+            >
+              Dynamite Workspace
+            </NavLink>
           </nav>
 
           <div className="pt-8 space-y-3 border-t border-white/10">
@@ -129,7 +161,7 @@ export function Header() {
                 className="inline-flex items-center justify-center gap-2 px-4 py-3 border border-white/25 text-white text-sm font-medium hover:border-white transition-colors min-h-[44px]"
               >
                 <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Call Us</span>
+                <span className="tabular-nums">{SITE_CONFIG.phoneDisplay}</span>
               </a>
               <a
                 href={buildWhatsAppUrl()}
@@ -141,6 +173,7 @@ export function Header() {
                 <span>WhatsApp</span>
               </a>
             </div>
+            <p className="text-xs text-neutral-400 text-center pt-1">{SITE_CONFIG.address}</p>
           </div>
         </div>
       )}

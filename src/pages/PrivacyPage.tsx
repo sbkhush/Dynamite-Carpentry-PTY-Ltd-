@@ -36,7 +36,14 @@ export function PrivacyPage() {
             <a href={`mailto:${SITE_CONFIG.email}`} className="underline text-[#C2410C]">
               {SITE_CONFIG.email}
             </a>{' '}
+            or call{' '}
+            <a href={SITE_CONFIG.phoneHref} className="underline text-[#C2410C] tabular-nums">
+              {SITE_CONFIG.phoneDisplay}
+            </a>{' '}
             with your quote reference code.
+          </p>
+          <p className="text-xs text-neutral-500 pt-2">
+            {SITE_CONFIG.companyName} · {SITE_CONFIG.address}
           </p>
         </div>
       </section>

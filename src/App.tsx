@@ -9,26 +9,32 @@ import { testConnection } from './lib/firebase';
 import { AboutPage } from './pages/AboutPage';
 import { AdminPage } from './pages/AdminPage';
 import { ContactPage } from './pages/ContactPage';
+import { GalleryPage } from './pages/GalleryPage';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { ProcessPage } from './pages/ProcessPage';
 import { ProjectsPage as PublicProjectsPage } from './pages/ProjectsPage';
 import { QuotePage } from './pages/QuotePage';
+import { ServiceDetailPage } from './pages/ServiceDetailPage';
 import { ServicesPage } from './pages/ServicesPage';
 import { TermsPage } from './pages/TermsPage';
 import { ActivityLogPage } from './pages/workspace/ActivityLogPage';
 import { AnalyticsPage } from './pages/workspace/AnalyticsPage';
 import { AttendancePage } from './pages/workspace/AttendancePage';
 import { CompanySettingsPage } from './pages/workspace/CompanySettingsPage';
+import { CustomerPortalPage } from './pages/workspace/CustomerPortalPage';
 import { DailyReportsPage } from './pages/workspace/DailyReportsPage';
 import { DocumentsPage } from './pages/workspace/DocumentsPage';
 import { EnquiriesPage } from './pages/workspace/EnquiriesPage';
 import { ExpensesPage } from './pages/workspace/ExpensesPage';
+import { FinancialsPage } from './pages/workspace/FinancialsPage';
 import { NotificationsPage } from './pages/workspace/NotificationsPage';
 import { ProfilePage } from './pages/workspace/ProfilePage';
 import { ProjectsPage as WorkspaceProjectsPage } from './pages/workspace/ProjectsPage';
+import { QuotesPage } from './pages/workspace/QuotesPage';
 import { SchedulePage } from './pages/workspace/SchedulePage';
+import { SubcontractorInvoicesPage } from './pages/workspace/SubcontractorInvoicesPage';
 import { TasksPage } from './pages/workspace/TasksPage';
 import { TeamPage } from './pages/workspace/TeamPage';
 import { WorkspaceDashboardPage } from './pages/workspace/WorkspaceDashboardPage';
@@ -77,7 +83,9 @@ export default function App() {
               <Route path="/" element={<HomePage />} />
               <Route path="/index.html" element={<HomePage />} />
               <Route path="/services" element={<ServicesPage />} />
+              <Route path="/services/:slug" element={<ServiceDetailPage />} />
               <Route path="/projects" element={<PublicProjectsPage />} />
+              <Route path="/gallery" element={<GalleryPage />} />
               <Route path="/process" element={<ProcessPage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/contact" element={<ContactPage />} />
@@ -88,6 +96,9 @@ export default function App() {
               <Route path="*" element={<NotFoundPage />} />
             </Route>
 
+            {/* Future-Ready Read-Only Customer Portal */}
+            <Route path="/portal" element={<CustomerPortalPage />} />
+
             {/* Team Invitation Onboarding */}
             <Route path="/workspace/invite" element={<WorkspaceInvitePage />} />
 
@@ -95,13 +106,16 @@ export default function App() {
             <Route path="/workspace" element={<WorkspaceLayout />}>
               <Route index element={<WorkspaceDashboardPage />} />
               <Route path="enquiries" element={<EnquiriesPage />} />
+              <Route path="quotes" element={<QuotesPage />} />
               <Route path="projects" element={<WorkspaceProjectsPage />} />
               <Route path="tasks" element={<TasksPage />} />
               <Route path="schedule" element={<SchedulePage />} />
               <Route path="reports" element={<DailyReportsPage />} />
               <Route path="attendance" element={<AttendancePage />} />
               <Route path="documents" element={<DocumentsPage />} />
+              <Route path="my-invoices" element={<SubcontractorInvoicesPage />} />
               <Route path="team" element={<TeamPage />} />
+              <Route path="financials" element={<FinancialsPage />} />
               <Route path="expenses" element={<ExpensesPage />} />
               <Route path="analytics" element={<AnalyticsPage />} />
               <Route path="activity" element={<ActivityLogPage />} />

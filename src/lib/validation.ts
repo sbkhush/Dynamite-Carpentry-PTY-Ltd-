@@ -1,10 +1,51 @@
 export const SERVICE_OPTIONS = [
+  'Carpentry',
+  'Internal Lockup',
+  'Fixing',
+  'External Lockup',
+  'Cladding',
+  'Fit Off',
+  'Decking',
+  'Pergolas',
+  'House Renovations',
+  'Extensions',
+  'Bathroom Renovations',
+  'Kitchen Renovations',
+  'Wardrobes',
+  'Sliding Doors',
+  'Flooring',
+  'Painting & Plastering',
+  'Electrical (Licensed Subcontractor)',
+  'Plumbing (Licensed Subcontractor)',
+  // Legacy options kept so historical Firestore records remain valid
   'Structural Framing',
   'Hardwood Decking',
   'Pergolas & Outdoor Living',
   'Interior Joinery & Fix-Out',
   'Exterior Cladding',
   'Renovations & Extensions',
+  'General Carpentry',
+] as const;
+
+export const PRIMARY_SERVICE_OPTIONS = [
+  'Carpentry',
+  'Internal Lockup',
+  'Fixing',
+  'External Lockup',
+  'Cladding',
+  'Fit Off',
+  'Decking',
+  'Pergolas',
+  'House Renovations',
+  'Extensions',
+  'Bathroom Renovations',
+  'Kitchen Renovations',
+  'Wardrobes',
+  'Sliding Doors',
+  'Flooring',
+  'Painting & Plastering',
+  'Electrical (Licensed Subcontractor)',
+  'Plumbing (Licensed Subcontractor)',
   'General Carpentry',
 ] as const;
 
@@ -46,7 +87,7 @@ export const QUOTE_STATUS_OPTIONS = [
 ] as const;
 export type QuoteStatus = (typeof QUOTE_STATUS_OPTIONS)[number];
 
-// Synchronized verbatim with firebase-blueprint.json
+// Synchronized verbatim with firebase-blueprint.json & firestore.rules
 export const FIELD_LIMITS = {
   referenceCode: { min: 6, max: 24, pattern: /^[A-Z0-9-]+$/ },
   name: { min: 2, max: 100 },
@@ -104,7 +145,7 @@ export function validateQuoteForm(input: QuoteFormInput): QuoteFormErrors {
   }
 
   if (!SERVICE_OPTIONS.includes(input.service)) {
-    errors.service = 'Please select a carpentry service.';
+    errors.service = 'Please select a carpentry or renovation service.';
   }
 
   if (!TIMEFRAME_OPTIONS.includes(input.timeframe)) {
@@ -127,7 +168,7 @@ export function validateQuoteForm(input: QuoteFormInput): QuoteFormErrors {
   return errors;
 }
 
-export function generateReferenceCode(): string {
+export function generateReferenceCode(prefix = 'DC'): string {
   const year = new Date().getFullYear();
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const bytes = new Uint8Array(6);
@@ -139,5 +180,5 @@ export function generateReferenceCode(): string {
     }
   }
   const suffix = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
-  return `DC-${year}-${suffix}`;
+  return `${prefix}-${year}-${suffix}`;
 }

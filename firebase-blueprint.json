@@ -10,7 +10,36 @@
         "phone": { "type": "string", "minLength": 7, "maxLength": 24, "pattern": "^[0-9+()\\s\\-]+$" },
         "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 150 },
         "suburb": { "type": "string", "minLength": 2, "maxLength": 100 },
-        "service": { "type": "string", "enum": ["Structural Framing", "Hardwood Decking", "Pergolas & Outdoor Living", "Interior Joinery & Fix-Out", "Exterior Cladding", "Renovations & Extensions", "General Carpentry"] },
+        "service": {
+          "type": "string",
+          "enum": [
+            "Carpentry",
+            "Internal Lockup",
+            "Fixing",
+            "External Lockup",
+            "Cladding",
+            "Fit Off",
+            "Decking",
+            "Pergolas",
+            "House Renovations",
+            "Extensions",
+            "Bathroom Renovations",
+            "Kitchen Renovations",
+            "Wardrobes",
+            "Sliding Doors",
+            "Flooring",
+            "Painting & Plastering",
+            "Electrical (Licensed Subcontractor)",
+            "Plumbing (Licensed Subcontractor)",
+            "Structural Framing",
+            "Hardwood Decking",
+            "Pergolas & Outdoor Living",
+            "Interior Joinery & Fix-Out",
+            "Exterior Cladding",
+            "Renovations & Extensions",
+            "General Carpentry"
+          ]
+        },
         "timeframe": { "type": "string", "enum": ["As soon as available", "Within 1 to 3 months", "3 to 6 months", "Planning / flexible"] },
         "budgetRange": { "type": "string", "enum": ["Under $5,000", "$5,000 to $15,000", "$15,000 to $40,000", "$40,000+", "Unsure — advise on quote"] },
         "contactMethod": { "type": "string", "enum": ["Phone", "WhatsApp", "Email"] },
@@ -25,14 +54,14 @@
     },
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Authenticated workspace member or subcontractor profile.",
+      "description": "Authenticated workspace member, subcontractor, or customer portal account.",
       "type": "object",
       "properties": {
         "email": { "type": "string", "minLength": 5, "maxLength": 150 },
         "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
         "phone": { "type": "string", "maxLength": 24 },
         "photoUrl": { "type": "string", "maxLength": 600 },
-        "role": { "type": "string", "enum": ["admin", "team_member", "subcontractor"] },
+        "role": { "type": "string", "enum": ["admin", "team_member", "subcontractor", "customer"] },
         "employmentType": { "type": "string", "maxLength": 60 },
         "tradeCategory": { "type": "string", "maxLength": 60 },
         "skills": { "type": "array" },
@@ -61,13 +90,14 @@
     },
     "Project": {
       "title": "Project",
-      "description": "Carpentry or renovation project managed in Dynamite Workspace.",
+      "description": "Carpentry or renovation project managed in Dynamite Workspace with 12-stage workflow tracking.",
       "type": "object",
       "properties": {
         "projectCode": { "type": "string", "minLength": 2, "maxLength": 40 },
         "name": { "type": "string", "minLength": 2, "maxLength": 160 },
         "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "customerPhone": { "type": "string", "maxLength": 30 },
+        "customerUid": { "type": "string", "maxLength": 128 },
         "siteAddress": { "type": "string", "minLength": 2, "maxLength": 240 },
         "category": { "type": "string", "maxLength": 60 },
         "description": { "type": "string", "maxLength": 3000 },
@@ -76,6 +106,7 @@
         "priority": { "type": "string", "enum": ["Low", "Medium", "High", "Urgent"] },
         "budget": { "type": "number" },
         "status": { "type": "string", "enum": ["New", "Planning", "Assigned", "In Progress", "On Hold", "Under Review", "Completed", "Cancelled"] },
+        "workflowStage": { "type": "string", "enum": ["Enquiry", "Review", "Site Inspection", "Quotation", "Customer Approval", "Project Creation", "Team Assignment", "Work in Progress", "Quality Check", "Completion", "Invoice", "Payment Tracking"] },
         "assignedMemberIds": { "type": "array" },
         "assignedSubcontractorIds": { "type": "array" },
         "specialInstructions": { "type": "string", "maxLength": 2000 },
@@ -126,16 +157,73 @@
     },
     "Expense": {
       "title": "Expense",
-      "description": "Admin-only financial expense record linked to a project.",
+      "description": "Admin-only financial expense record linked to a project (incl. labour).",
       "type": "object",
       "properties": {
         "projectId": { "type": "string", "maxLength": 128 },
-        "category": { "type": "string", "enum": ["Material Purchases", "Subcontractor Costs", "Equipment Costs", "Transport Costs", "Other Project Expenses"] },
+        "category": { "type": "string", "enum": ["Material Purchases", "Labour Expenses", "Subcontractor Costs", "Equipment Costs", "Transport Costs", "Other Project Expenses"] },
         "description": { "type": "string", "minLength": 2, "maxLength": 500 },
         "amount": { "type": "number" },
         "expenseDate": { "type": "string", "maxLength": 20 }
       },
       "required": ["projectId", "category", "description", "amount", "expenseDate"]
+    },
+    "ProjectQuote": {
+      "title": "ProjectQuote",
+      "description": "Admin-managed formal quotation with GST line items; read-only for linked customer once sent.",
+      "type": "object",
+      "properties": {
+        "quoteNumber": { "type": "string", "maxLength": 40 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerUid": { "type": "string", "maxLength": 128 },
+        "subtotal": { "type": "number" },
+        "gstAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["Draft", "Sent", "Approved", "Declined", "Converted"] }
+      },
+      "required": ["quoteNumber", "customerName", "subtotal", "gstAmount", "totalAmount", "status"]
+    },
+    "ProjectInvoice": {
+      "title": "ProjectInvoice",
+      "description": "Admin-managed customer tax invoice; read-only for linked customer once issued.",
+      "type": "object",
+      "properties": {
+        "invoiceNumber": { "type": "string", "maxLength": 40 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "customerUid": { "type": "string", "maxLength": 128 },
+        "subtotal": { "type": "number" },
+        "gstAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["Draft", "Issued", "Part Paid", "Paid", "Overdue", "Void"] }
+      },
+      "required": ["invoiceNumber", "projectId", "subtotal", "gstAmount", "totalAmount", "status"]
+    },
+    "InvoicePayment": {
+      "title": "InvoicePayment",
+      "description": "Payment record applied against a customer invoice.",
+      "type": "object",
+      "properties": {
+        "invoiceId": { "type": "string", "maxLength": 128 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "customerUid": { "type": "string", "maxLength": 128 },
+        "amount": { "type": "number" },
+        "paymentDate": { "type": "string", "maxLength": 20 },
+        "method": { "type": "string", "enum": ["Bank Transfer", "Card", "Cash", "Cheque", "Other"] }
+      },
+      "required": ["invoiceId", "projectId", "amount", "paymentDate", "method"]
+    },
+    "SubcontractorInvoice": {
+      "title": "SubcontractorInvoice",
+      "description": "Invoice submitted by an assigned subcontractor for admin approval and payment tracking.",
+      "type": "object",
+      "properties": {
+        "invoiceNumber": { "type": "string", "maxLength": 40 },
+        "subcontractorUid": { "type": "string", "maxLength": 128 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["Submitted", "Under Review", "Approved", "Rejected", "Paid"] }
+      },
+      "required": ["invoiceNumber", "subcontractorUid", "projectId", "amount", "status"]
     },
     "DocumentRecord": {
       "title": "DocumentRecord",
@@ -157,7 +245,7 @@
       "properties": {
         "recipientUid": { "type": "string", "maxLength": 128 },
         "title": { "type": "string", "maxLength": 140 },
-        "type": { "type": "string", "enum": ["task", "report", "project", "issue", "team", "enquiry"] },
+        "type": { "type": "string", "enum": ["task", "report", "project", "issue", "team", "enquiry", "finance"] },
         "read": { "type": "boolean" }
       },
       "required": ["recipientUid", "title", "type", "read"]
@@ -189,13 +277,17 @@
     "/admins/{adminId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Read-own admin authorization markers." },
     "/companySettings/{docId}": { "schema": { "$ref": "#/entities/CompanySettings" }, "description": "Company profile document." },
     "/quoteRequests/{requestId}": { "schema": { "$ref": "#/entities/QuoteRequest" }, "description": "Public website enquiries & conversion pipeline." },
-    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Workspace team members and subcontractors." },
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Workspace team members, subcontractors, and customer accounts." },
     "/teamInvitations/{inviteId}": { "schema": { "$ref": "#/entities/TeamInvitation" }, "description": "Secure team onboarding invitations." },
-    "/projects/{projectId}": { "schema": { "$ref": "#/entities/Project" }, "description": "Projects assigned to teams and subcontractors." },
+    "/projects/{projectId}": { "schema": { "$ref": "#/entities/Project" }, "description": "Projects assigned to teams/subcontractors and optionally linked to a customerUid." },
     "/tasks/{taskId}": { "schema": { "$ref": "#/entities/Task" }, "description": "Individual work tasks inside projects." },
     "/dailyReports/{reportId}": { "schema": { "$ref": "#/entities/DailyReport" }, "description": "Daily site work logs." },
     "/attendance/{recordId}": { "schema": { "$ref": "#/entities/Attendance" }, "description": "Optional job-site check-in/check-out records." },
-    "/expenses/{expenseId}": { "schema": { "$ref": "#/entities/Expense" }, "description": "Admin-only project expenses." },
+    "/expenses/{expenseId}": { "schema": { "$ref": "#/entities/Expense" }, "description": "Admin-only project expenses including labour." },
+    "/quotes/{quoteId}": { "schema": { "$ref": "#/entities/ProjectQuote" }, "description": "Formal quotations with line items and GST." },
+    "/invoices/{invoiceId}": { "schema": { "$ref": "#/entities/ProjectInvoice" }, "description": "Customer tax invoices with line items and GST." },
+    "/payments/{paymentId}": { "schema": { "$ref": "#/entities/InvoicePayment" }, "description": "Invoice payment tracking ledger." },
+    "/subcontractorInvoices/{subInvoiceId}": { "schema": { "$ref": "#/entities/SubcontractorInvoice" }, "description": "Subcontractor-submitted invoices reviewed by admin." },
     "/documents/{docId}": { "schema": { "$ref": "#/entities/DocumentRecord" }, "description": "Project file and photo metadata." },
     "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/Notification" }, "description": "In-app user notifications." },
     "/activityLogs/{logId}": { "schema": { "$ref": "#/entities/ActivityLog" }, "description": "Append-only operational audit trail." }
