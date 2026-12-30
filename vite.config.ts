@@ -7,12 +7,13 @@ import {defineConfig} from 'vite';
 export default defineConfig(({command}) => {
   // Use GitHub Pages subpath for production builds (overridable via VITE_BASE_PATH),
   // and keep "/" for local/AI Studio dev server preview.
+  const isPreview = process.argv.includes('preview');
   const rawBase = process.env.VITE_BASE_PATH?.trim();
   const base = rawBase
     ? rawBase === '/'
       ? '/'
       : `/${rawBase.replace(/^\/+|\/+$/g, '')}/`
-    : command === 'build'
+    : command === 'build' || isPreview
       ? '/Dynamite-Carpentry-PTY-Ltd/'
       : '/';
 

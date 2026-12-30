@@ -75,6 +75,7 @@ export default function App() {
             {/* Public Marketing Website (Preserved Intact) */}
             <Route element={<PublicLayout />}>
               <Route path="/" element={<HomePage />} />
+              <Route path="/index.html" element={<HomePage />} />
               <Route path="/services" element={<ServicesPage />} />
               <Route path="/projects" element={<PublicProjectsPage />} />
               <Route path="/process" element={<ProcessPage />} />

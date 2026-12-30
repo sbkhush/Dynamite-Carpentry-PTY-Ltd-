@@ -35,6 +35,7 @@ jobs:
 
       - name: Build production bundle for GitHub Pages
         env:
+          NODE_ENV: production
           VITE_BASE_PATH: /Dynamite-Carpentry-PTY-Ltd/
         run: |
           npm run clean
@@ -48,6 +49,7 @@ jobs:
             const base = "/Dynamite-Carpentry-PTY-Ltd/";
             if (!fs.existsSync("dist/index.html")) throw new Error("Missing dist/index.html");
             if (!fs.existsSync("dist/404.html")) throw new Error("Missing dist/404.html");
+            if (!fs.existsSync("dist/.nojekyll")) throw new Error("Missing dist/.nojekyll");
             const html = fs.readFileSync("dist/index.html", "utf8");
             if (/My Google AI Studio App/i.test(html)) throw new Error("Placeholder title found in dist/index.html");
             if (/["\x27]\/assets\//.test(html)) throw new Error("Found unprefixed /assets/ reference in dist/index.html");
