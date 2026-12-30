@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Info, MessageSquare, Phone } from 'lucide-react';
 import { BeforeAfterSlider } from '../components/BeforeAfterSlider';
@@ -8,14 +9,29 @@ import {
   BEFORE_AFTER_COMPARISONS,
   IMAGES,
   PROCESS_STEPS,
-  PROJECT_REFERENCES,
   SERVICES,
 } from '../data/servicesData';
+import { listPublishedPortfolioProjects } from '../lib/portfolioService';
+import { PortfolioProject } from '../types/portfolio';
 
 export function HomePage() {
   const featuredServices = SERVICES.filter((s) => s.featuredOnHome).slice(0, 6);
-  const featuredProjects = PROJECT_REFERENCES.slice(0, 3);
   const heroBeforeAfter = BEFORE_AFTER_COMPARISONS[0];
+  const [featuredProjects, setFeaturedProjects] = useState<PortfolioProject[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    listPublishedPortfolioProjects({ featuredOnly: true })
+      .then((items) => {
+        if (!cancelled) setFeaturedProjects(items.slice(0, 3));
+      })
+      .catch(() => {
+        // Keep homepage clean if Firestore is unreachable
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <>
@@ -246,64 +262,77 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Representative Work Preview */}
-      <section className="py-20 lg:py-24 bg-white">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-            <div className="max-w-xl">
-              <p className="text-xs font-medium text-[#C2410C] mb-3">Selected Scopes</p>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0D0D0D]">
-                Reference builds &amp; specification standards
-              </h2>
+      {/* Dynamic Featured Completed Projects (shown only when published & featured projects exist) */}
+      {featuredProjects.length > 0 && (
+        <section className="py-20 lg:py-24 bg-white">
+          <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+              <div className="max-w-xl">
+                <p className="text-xs font-medium text-[#C2410C] mb-3">Featured Projects</p>
+                <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0D0D0D]">
+                  Verified completed builds
+                </h2>
+              </div>
+              <Link
+                to="/projects"
+                className="inline-flex items-center gap-2 text-sm font-semibold text-[#0D0D0D] hover:text-[#C2410C] transition-colors whitespace-nowrap shrink-0"
+              >
+                <span>View All Completed Projects</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
             </div>
-            <Link
-              to="/projects"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-[#0D0D0D] hover:text-[#C2410C] transition-colors whitespace-nowrap shrink-0"
-            >
-              <span>Browse All Reference Scopes</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {featuredProjects.map((project) => (
-              <article key={project.id} className="flex flex-col bg-[#F5F4F0] border border-[#E2E0D9]">
-                <div className="relative aspect-[4/3] overflow-hidden bg-[#141414]">
-                  <SafeImage
-                    src={project.image}
-                    alt={project.imageAlt || project.title}
-                    className="w-full h-full object-cover"
-                    fallbackLabel={project.title}
-                  />
-                  <span className="absolute bottom-2.5 left-2.5 bg-[#0D0D0D]/80 text-white px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider">
-                    Illustrative Visual
-                  </span>
-                </div>
-                <div className="p-6 flex flex-col flex-1 justify-between">
-                  <div>
-                    <p className="text-xs text-neutral-600 mb-2">
-                      {project.category} · Reference Scope
-                    </p>
-                    <h3 className="font-display text-lg font-bold text-[#0D0D0D] mb-2 leading-snug">
-                      {project.title}
-                    </h3>
-                    <p className="text-sm text-neutral-700 leading-relaxed">
-                      {project.summary}
-                    </p>
-                  </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {featuredProjects.map((project) => (
+                <article key={project.id} className="flex flex-col bg-[#F5F4F0] border border-[#E2E0D9] group">
                   <Link
-                    to={`/projects?category=${encodeURIComponent(project.category)}`}
-                    className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#C2410C] hover:text-[#9A3412] transition-colors"
+                    to={`/projects/${project.slug}`}
+                    className="relative aspect-[4/3] overflow-hidden bg-[#141414] block"
                   >
-                    <span>Inspect Scope</span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    {project.coverImage ? (
+                      <SafeImage
+                        src={project.coverImage.url}
+                        alt={project.coverImage.alt || project.title}
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                        fallbackLabel={project.title}
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-neutral-400 text-xs font-mono">
+                        {project.category}
+                      </div>
+                    )}
                   </Link>
-                </div>
-              </article>
-            ))}
+                  <div className="p-6 flex flex-col flex-1 justify-between">
+                    <div>
+                      <p className="text-xs text-neutral-600 mb-2">
+                        {project.category} · {project.location}
+                      </p>
+                      <h3 className="font-display text-lg font-bold text-[#0D0D0D] mb-2 leading-snug">
+                        <Link
+                          to={`/projects/${project.slug}`}
+                          className="hover:text-[#C2410C] transition-colors"
+                        >
+                          {project.title}
+                        </Link>
+                      </h3>
+                      <p className="text-sm text-neutral-700 leading-relaxed line-clamp-3">
+                        {project.description}
+                      </p>
+                    </div>
+                    <Link
+                      to={`/projects/${project.slug}`}
+                      className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#C2410C] hover:text-[#9A3412] transition-colors"
+                    >
+                      <span>View Project</span>
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Process Sequence */}
       <section className="py-20 lg:py-28 bg-[#F5F4F0] border-t border-[#E2E0D9]">

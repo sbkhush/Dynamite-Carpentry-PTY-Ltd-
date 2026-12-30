@@ -271,6 +271,39 @@
         "email": { "type": "string", "maxLength": 150 }
       },
       "required": ["companyName"]
+    },
+    "PortfolioProject": {
+      "title": "PortfolioProject",
+      "description": "Public-safe completed carpentry portfolio project showcase. Never contains budget or internal notes.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 140 },
+        "slug": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 5000 },
+        "location": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 80 },
+        "services": { "type": "array", "items": { "type": "string" } },
+        "completionDate": { "type": "string", "maxLength": 20 },
+        "duration": { "type": "string", "maxLength": 80 },
+        "seoTitle": { "type": "string", "maxLength": 160 },
+        "seoDescription": { "type": "string", "maxLength": 320 },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "featured": { "type": "boolean" },
+        "displayOrder": { "type": "number" },
+        "createdBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["title", "slug", "description", "location", "category", "status", "featured", "displayOrder", "createdBy"]
+    },
+    "PortfolioPrivate": {
+      "title": "PortfolioPrivate",
+      "description": "Admin-only companion document storing private portfolio budget and internal notes.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "maxLength": 128 },
+        "budget": { "type": "string", "maxLength": 120 },
+        "internalNotes": { "type": "string", "maxLength": 3000 }
+      },
+      "required": ["projectId", "budget", "internalNotes"]
     }
   },
   "firestore": {
@@ -290,6 +323,8 @@
     "/subcontractorInvoices/{subInvoiceId}": { "schema": { "$ref": "#/entities/SubcontractorInvoice" }, "description": "Subcontractor-submitted invoices reviewed by admin." },
     "/documents/{docId}": { "schema": { "$ref": "#/entities/DocumentRecord" }, "description": "Project file and photo metadata." },
     "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/Notification" }, "description": "In-app user notifications." },
-    "/activityLogs/{logId}": { "schema": { "$ref": "#/entities/ActivityLog" }, "description": "Append-only operational audit trail." }
+    "/activityLogs/{logId}": { "schema": { "$ref": "#/entities/ActivityLog" }, "description": "Append-only operational audit trail." },
+    "/portfolioProjects/{projectId}": { "schema": { "$ref": "#/entities/PortfolioProject" }, "description": "Public-safe completed project portfolio (published docs readable publicly; drafts/archived admin-only)." },
+    "/portfolioPrivate/{projectId}": { "schema": { "$ref": "#/entities/PortfolioPrivate" }, "description": "Admin-only private budget and internal notes for portfolio projects." }
   }
 }

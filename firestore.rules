@@ -572,6 +572,82 @@ service cloud.firestore {
       data.createdAt is timestamp;
     }
 
+    // ---- Portfolio Showcase Blueprint (Strictly public-safe, NO budget or internalNotes) ----
+    function isValidPortfolioImage(img) {
+      return img is map &&
+        img.keys().hasAll(['url', 'storagePath', 'caption', 'alt']) &&
+        img.keys().hasOnly(['url', 'storagePath', 'caption', 'alt']) &&
+        isValidShortStr(img.url, 1, 1500) &&
+        isValidShortStr(img.storagePath, 1, 500) &&
+        isValidShortStr(img.caption, 0, 300) &&
+        isValidShortStr(img.alt, 0, 300);
+    }
+
+    function isValidPortfolioImageList(listVal, maxItems) {
+      return listVal is list &&
+        listVal.size() <= maxItems &&
+        (listVal.size() == 0 || isValidPortfolioImage(listVal[0]));
+    }
+
+    function isValidPortfolioTestimonial(val) {
+      return val == null || (
+        val is map &&
+        val.keys().hasAll(['quote', 'authorName', 'location', 'verified']) &&
+        val.keys().hasOnly(['quote', 'authorName', 'location', 'verified']) &&
+        isValidShortStr(val.quote, 5, 1000) &&
+        isValidShortStr(val.authorName, 2, 100) &&
+        isValidShortStr(val.location, 0, 100) &&
+        val.verified == true
+      );
+    }
+
+    function isValidPortfolioProject(data) {
+      return data.keys().hasAll([
+        'title', 'slug', 'description', 'location', 'category', 'services',
+        'completionDate', 'duration', 'coverImage', 'beforeImages', 'afterImages',
+        'galleryImages', 'testimonial', 'seoTitle', 'seoDescription', 'status',
+        'featured', 'displayOrder', 'createdAt', 'updatedAt', 'publishedAt', 'createdBy'
+      ]) &&
+      data.keys().hasOnly([
+        'title', 'slug', 'description', 'location', 'category', 'services',
+        'completionDate', 'duration', 'coverImage', 'beforeImages', 'afterImages',
+        'galleryImages', 'testimonial', 'seoTitle', 'seoDescription', 'status',
+        'featured', 'displayOrder', 'createdAt', 'updatedAt', 'publishedAt', 'createdBy'
+      ]) &&
+      isValidShortStr(data.title, 2, 140) &&
+      isValidShortStr(data.slug, 2, 100) &&
+      data.slug.matches('^[a-z0-9]+(?:-[a-z0-9]+)*$') &&
+      isValidShortStr(data.description, 10, 5000) &&
+      isValidShortStr(data.location, 2, 120) &&
+      isValidShortStr(data.category, 2, 80) &&
+      isValidStringList(data.services, 20) &&
+      isValidShortStr(data.completionDate, 0, 20) &&
+      isValidShortStr(data.duration, 0, 80) &&
+      (data.coverImage == null || isValidPortfolioImage(data.coverImage)) &&
+      isValidPortfolioImageList(data.beforeImages, 20) &&
+      isValidPortfolioImageList(data.afterImages, 20) &&
+      isValidPortfolioImageList(data.galleryImages, 40) &&
+      isValidPortfolioTestimonial(data.testimonial) &&
+      isValidShortStr(data.seoTitle, 0, 160) &&
+      isValidShortStr(data.seoDescription, 0, 320) &&
+      data.status is string && data.status in ['draft', 'published', 'archived'] &&
+      data.featured is bool &&
+      data.displayOrder is int && data.displayOrder >= 0 && data.displayOrder <= 10000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp &&
+      (data.publishedAt == null || data.publishedAt is timestamp) &&
+      isValidShortStr(data.createdBy, 1, 128);
+    }
+
+    function isValidPortfolioPrivate(data) {
+      return data.keys().hasAll(['projectId', 'budget', 'internalNotes', 'updatedAt']) &&
+        data.keys().hasOnly(['projectId', 'budget', 'internalNotes', 'updatedAt']) &&
+        isValidShortStr(data.projectId, 1, 128) &&
+        isValidShortStr(data.budget, 0, 120) &&
+        isValidShortStr(data.internalNotes, 0, 3000) &&
+        data.updatedAt is timestamp;
+    }
+
     // ====================================================
     // Collection Rules
     // ====================================================
@@ -979,6 +1055,39 @@ service cloud.firestore {
         incoming().actorUid == request.auth.uid &&
         incoming().createdAt == request.time;
       allow update, delete: if false;
+    }
+
+    // Public Portfolio Showcase: published records readable by anyone; drafts/archived & all writes strictly Admin-only
+    match /portfolioProjects/{projectId} {
+      allow get: if isValidId(projectId) && (isAdmin() || existing().status == 'published');
+      allow list: if isAdmin() || resource.data.status == 'published';
+      allow create: if isValidId(projectId) &&
+        isAdmin() &&
+        isValidPortfolioProject(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (incoming().status != 'published' || incoming().publishedAt == request.time);
+      allow update: if isValidId(projectId) &&
+        isValidPortfolioProject(incoming()) &&
+        isAdmin() &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (incoming().status != 'published' || incoming().publishedAt is timestamp);
+      allow delete: if isValidId(projectId) && isAdmin();
+    }
+
+    // Portfolio Private Companion: budgets & internal notes strictly Admin-only
+    match /portfolioPrivate/{projectId} {
+      allow get: if isValidId(projectId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(projectId) &&
+        isAdmin() &&
+        isValidPortfolioPrivate(incoming()) &&
+        incoming().projectId == projectId &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(projectId) && isAdmin();
     }
 
     match /test/{docId} {

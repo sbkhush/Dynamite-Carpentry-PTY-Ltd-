@@ -40,6 +40,10 @@ const STATUS_STYLES: Record<string, string> = {
   Converted: 'bg-emerald-50 text-emerald-900 border-emerald-300',
   Declined: 'bg-red-50 text-red-900 border-red-300',
   Rejected: 'bg-red-50 text-red-900 border-red-300',
+  // Portfolio
+  draft: 'bg-neutral-100 text-neutral-800 border-neutral-300',
+  published: 'bg-emerald-50 text-emerald-900 border-emerald-300',
+  archived: 'bg-amber-50 text-amber-900 border-amber-300',
 };
 
 export function StatusTag({ value }: { value: string }) {

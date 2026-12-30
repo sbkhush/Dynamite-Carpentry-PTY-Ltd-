@@ -14,6 +14,7 @@ import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { ProcessPage } from './pages/ProcessPage';
+import { ProjectDetailPage } from './pages/ProjectDetailPage';
 import { ProjectsPage as PublicProjectsPage } from './pages/ProjectsPage';
 import { QuotePage } from './pages/QuotePage';
 import { ServiceDetailPage } from './pages/ServiceDetailPage';
@@ -30,6 +31,7 @@ import { EnquiriesPage } from './pages/workspace/EnquiriesPage';
 import { ExpensesPage } from './pages/workspace/ExpensesPage';
 import { FinancialsPage } from './pages/workspace/FinancialsPage';
 import { NotificationsPage } from './pages/workspace/NotificationsPage';
+import { PortfolioManagerPage } from './pages/workspace/PortfolioManagerPage';
 import { ProfilePage } from './pages/workspace/ProfilePage';
 import { ProjectsPage as WorkspaceProjectsPage } from './pages/workspace/ProjectsPage';
 import { QuotesPage } from './pages/workspace/QuotesPage';
@@ -85,6 +87,7 @@ export default function App() {
               <Route path="/services" element={<ServicesPage />} />
               <Route path="/services/:slug" element={<ServiceDetailPage />} />
               <Route path="/projects" element={<PublicProjectsPage />} />
+              <Route path="/projects/:slug" element={<ProjectDetailPage />} />
               <Route path="/gallery" element={<GalleryPage />} />
               <Route path="/process" element={<ProcessPage />} />
               <Route path="/about" element={<AboutPage />} />
@@ -108,6 +111,7 @@ export default function App() {
               <Route path="enquiries" element={<EnquiriesPage />} />
               <Route path="quotes" element={<QuotesPage />} />
               <Route path="projects" element={<WorkspaceProjectsPage />} />
+              <Route path="portfolio" element={<PortfolioManagerPage />} />
               <Route path="tasks" element={<TasksPage />} />
               <Route path="schedule" element={<SchedulePage />} />
               <Route path="reports" element={<DailyReportsPage />} />

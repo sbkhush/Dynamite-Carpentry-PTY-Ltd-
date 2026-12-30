@@ -58,6 +58,20 @@ service firebase.storage {
       allow delete: if isAdmin();
     }
 
+    // Portfolio showcase photos: admin-only write/delete; public read ONLY when parent portfolioProjects doc is published
+    match /portfolio/{projectId}/{section}/{fileName} {
+      allow read: if isAdmin() || (
+        firestore.exists(/databases/ai-studio-2759d0cf-9c1f-465e-b11c-29db80786ded/documents/portfolioProjects/$(projectId)) &&
+        firestore.get(/databases/ai-studio-2759d0cf-9c1f-465e-b11c-29db80786ded/documents/portfolioProjects/$(projectId)).data.status == 'published'
+      );
+      allow write: if isAdmin() &&
+        section in ['cover', 'before', 'after', 'gallery'] &&
+        request.resource.size > 0 &&
+        request.resource.size <= 10 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|png|webp)');
+      allow delete: if isAdmin();
+    }
+
     // Team profile avatars
     match /avatars/{userId}/{fileName} {
       allow read: if isActiveMember();

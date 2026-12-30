@@ -19,6 +19,13 @@ import {
   EXPENSE_CATEGORIES,
   WORKFLOW_STAGES,
 } from '../src/types/workspace.ts';
+import {
+  filterPublicPortfolioProjects,
+  isValidPortfolioSlug,
+  PortfolioProject,
+  slugifyProjectTitle,
+  sortPortfolioProjects,
+} from '../src/types/portfolio.ts';
 
 function validPayload(): QuoteFormInput {
   return {
@@ -155,4 +162,133 @@ assert.equal(prof.grossMargin, 5500);
 assert.equal(prof.marginPercent, 27.5);
 assert.equal(prof.outstandingBalance, 8000);
 
-console.log('ALL QA UNIT TESTS PASSED (12/12 checks)');
+// 13. Portfolio slug generation and validation
+assert.equal(
+  slugifyProjectTitle('  Spotted Gum Deck & Pergola — Werribee!  '),
+  'spotted-gum-deck-pergola-werribee'
+);
+assert.ok(isValidPortfolioSlug('werribee-deck-2026'));
+assert.ok(!isValidPortfolioSlug('Invalid Slug!'));
+assert.ok(!isValidPortfolioSlug('double--hyphen'));
+assert.ok(!isValidPortfolioSlug('-leading'));
+assert.ok(!isValidPortfolioSlug('a'));
+
+// 14. Portfolio sorting and public visibility isolation (drafts & archived strictly excluded)
+const mockPortfolio: PortfolioProject[] = [
+  {
+    id: 'p1',
+    title: 'Draft Timber Deck',
+    slug: 'draft-timber-deck',
+    description: 'Draft project must never appear publicly.',
+    location: 'Werribee',
+    category: 'Decking',
+    services: ['Decking'],
+    completionDate: '2026-05-01',
+    duration: '2 weeks',
+    coverImage: null,
+    beforeImages: [],
+    afterImages: [],
+    galleryImages: [],
+    testimonial: null,
+    seoTitle: '',
+    seoDescription: '',
+    status: 'draft',
+    featured: true,
+    displayOrder: 0,
+    createdBy: 'admin',
+  },
+  {
+    id: 'p2',
+    title: 'Archived Pergola',
+    slug: 'archived-pergola',
+    description: 'Archived project must never appear publicly.',
+    location: 'Point Cook',
+    category: 'Pergolas',
+    services: ['Pergolas'],
+    completionDate: '2025-11-10',
+    duration: '3 weeks',
+    coverImage: null,
+    beforeImages: [],
+    afterImages: [],
+    galleryImages: [],
+    testimonial: null,
+    seoTitle: '',
+    seoDescription: '',
+    status: 'archived',
+    featured: true,
+    displayOrder: 1,
+    createdBy: 'admin',
+  },
+  {
+    id: 'p3',
+    title: 'Point Cook Kitchen Joinery',
+    slug: 'point-cook-kitchen-joinery',
+    description: 'Custom cabinetry and island framing.',
+    location: 'Point Cook, VIC',
+    category: 'Kitchen Renovations',
+    services: ['Kitchen Renovations', 'Fixing', 'Flooring'],
+    completionDate: '2026-03-15',
+    duration: '4 weeks',
+    coverImage: null,
+    beforeImages: [],
+    afterImages: [],
+    galleryImages: [],
+    testimonial: null,
+    seoTitle: '',
+    seoDescription: '',
+    status: 'published',
+    featured: false,
+    displayOrder: 5,
+    createdBy: 'admin',
+  },
+  {
+    id: 'p4',
+    title: 'Werribee Merbau Alfresco',
+    slug: 'werribee-merbau-alfresco',
+    description: 'Outdoor living deck and roofed pergola.',
+    location: 'Werribee, VIC',
+    category: 'Decking',
+    services: ['Decking', 'Pergolas'],
+    completionDate: '2026-04-02',
+    duration: '2 weeks',
+    coverImage: null,
+    beforeImages: [],
+    afterImages: [],
+    galleryImages: [],
+    testimonial: null,
+    seoTitle: '',
+    seoDescription: '',
+    status: 'published',
+    featured: true,
+    displayOrder: 2,
+    createdBy: 'admin',
+  },
+];
+
+assert.deepEqual(
+  sortPortfolioProjects(mockPortfolio).map((p) => p.id),
+  ['p1', 'p2', 'p4', 'p3'],
+  'Projects must sort by ascending displayOrder'
+);
+assert.deepEqual(
+  filterPublicPortfolioProjects(mockPortfolio).map((p) => p.id),
+  ['p4', 'p3'],
+  'Public portfolio must strictly exclude draft and archived projects'
+);
+assert.deepEqual(
+  filterPublicPortfolioProjects(mockPortfolio, { featuredOnly: true }).map((p) => p.id),
+  ['p4'],
+  'Featured filter must only return published + featured projects'
+);
+assert.deepEqual(
+  filterPublicPortfolioProjects(mockPortfolio, { category: 'Pergolas' }).map((p) => p.id),
+  ['p4'],
+  'Category filter must match services performed array'
+);
+assert.deepEqual(
+  filterPublicPortfolioProjects(mockPortfolio, { search: 'cabinetry' }).map((p) => p.id),
+  ['p3'],
+  'Search filter must match description text'
+);
+
+console.log('ALL QA UNIT TESTS PASSED (14/14 checks)');
