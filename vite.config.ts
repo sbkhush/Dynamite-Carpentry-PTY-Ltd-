@@ -14,7 +14,7 @@ export default defineConfig(({command}) => {
       ? '/'
       : `/${rawBase.replace(/^\/+|\/+$/g, '')}/`
     : command === 'build' || isPreview
-      ? '/Dynamite-Carpentry-PTY-Ltd/'
+      ? '/Dynamite-Carpentry-PTY-Ltd-/'
       : '/';
 
   return {

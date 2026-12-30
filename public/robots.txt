@@ -1,6 +1,6 @@
 User-agent: *
 Allow: /
-Disallow: /Dynamite-Carpentry-PTY-Ltd/admin
-Disallow: /Dynamite-Carpentry-PTY-Ltd/workspace
+Disallow: /Dynamite-Carpentry-PTY-Ltd-/admin
+Disallow: /Dynamite-Carpentry-PTY-Ltd-/workspace
 
-Sitemap: https://sbkhush.github.io/Dynamite-Carpentry-PTY-Ltd/sitemap.xml
+Sitemap: https://sbkhush.github.io/Dynamite-Carpentry-PTY-Ltd-/sitemap.xml
